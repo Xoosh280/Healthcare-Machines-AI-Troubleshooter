@@ -1,0 +1,30 @@
+const equipment = [
+ {id:'ecg',en:'ECG / EKG',so:'ECG / EKG',icon:'💓',desc:'Cardiac electrical activity monitoring',symptoms:[['No trace / blank display','Shaashad madhan'],['Poor or noisy signal','Calaamad aan nadiif ahayn'],['Paper not feeding','Warqaddu ma socoto']]},
+ {id:'ct',en:'CT Scanner',so:'CT Scanner',icon:'🖥️',desc:'Computed tomography imaging',symptoms:[['Scanner unavailable','Scanner-ku ma shaqaynayo'],['Image quality concern','Tayada sawirka'],['System warning displayed','Digniin nidaam']]},
+ {id:'mri',en:'MRI / MRA',so:'MRI / MRA',icon:'🧲',desc:'Magnetic resonance imaging',symptoms:[['System unavailable','Nidaamku ma shaqaynayo'],['Image quality concern','Tayada sawirka'],['Cooling or room alarm','Digniinta qaboojinta ama qolka']]},
+ {id:'vent',en:'Ventilator',so:'Mashiinka neefsinta',icon:'🫁',desc:'Mechanical breathing support',symptoms:[['High-priority alarm','Digniin mudnaan sare leh'],['Power or battery concern','Koronto ama baytari'],['Displayed ventilation warning','Digniin neefsasho']]},
+ {id:'anes',en:'Anaesthesia Machine',so:'Mashiinka suuxinta',icon:'⚕️',desc:'Anaesthesia delivery and monitoring',symptoms:[['Gas supply warning','Digniin sahayda gaaska'],['Device self-test failed','Is-tijaabinta qalabka way fashilantay'],['Display or power issue','Shaashad ama koronto']]},
+ {id:'oxygen',en:'Oxygen Concentrator',so:'Qalabka oksijiinta',icon:'🌬️',desc:'Oxygen concentration equipment',symptoms:[['Low oxygen purity alarm','Digniin nadiifnimada oksijiinta oo hooseysa'],['No power','Koronto ma jirto'],['Unusual noise or heat','Sawaxan ama kulayl aan caadi ahayn']]},
+ {id:'monitor',en:'Patient Monitor',so:'Kormeeraha bukaanka',icon:'📟',desc:'Vital signs monitoring',symptoms:[['No parameter reading','Xog lama helayo'],['Sensor or lead warning','Digniin sensor ama fiilo'],['Frequent false alarms','Digniino badan oo khaldan']]},
+ {id:'lab',en:'Laboratory Equipment',so:'Qalabka shaybaarka',icon:'🧪',desc:'Centrifuges, analysers and microscopes',symptoms:[['Instrument error message','Fariin qalad qalab'],['Quality control out of range','QC ka baxsan xadka'],['Unexpected result concern','Natiijo aan la filayn']]}
+];
+let lang='en';
+const $=id=>document.getElementById(id);
+function t(en,so){return lang==='en'?en:so}
+function renderEquipment(){
+ $('equipmentGrid').innerHTML=equipment.map(e=>`<article class="equipment"><div class="icon">${e.icon}</div><h3>${t(e.en,e.so)}</h3><p>${t(e.desc,e.desc)}</p></article>`).join('');
+ const opts=equipment.map(e=>`<option value="${e.id}">${t(e.en,e.so)}</option>`).join('');
+ $('device').innerHTML=opts;$('logDevice').innerHTML=opts;renderSymptoms();
+}
+function renderSymptoms(){const e=equipment.find(x=>x.id===$('device').value)||equipment[0];$('symptom').innerHTML=e.symptoms.map((s,i)=>`<option value="${i}">${t(s[0],s[1])}</option>`).join('')}
+$('device').addEventListener('change',renderSymptoms);
+$('checkBtn').addEventListener('click',()=>{
+ const e=equipment.find(x=>x.id===$('device').value);const s=e.symptoms[Number($('symptom').value)];
+ $('result').innerHTML=`<h3>${t('Safe first checks','Hubinno hordhac ah oo ammaan ah')}: ${t(s[0],s[1])}</h3><p class="alert">${t('Patient safety: If patient care may be affected, follow your facility emergency procedure immediately and use an approved alternative device as directed.','Badbaadada bukaanka: Haddii daryeelka bukaanku saameyn karo, isla markiiba raac habraaca degdegga ah ee xarunta oo isticmaal qalab kale oo la oggolaaday haddii lagu faro.')}</p><ul><li>${t('Confirm the issue and note the exact on-screen message or alarm code.','Xaqiiji dhibaatada oo qor fariinta ama koodhka digniinta ee shaashadda.')}</li><li>${t('Check only user-accessible items described in the manufacturer’s instructions, such as external connections and visible damage.','Kaliya hubi waxyaabaha isticmaaluhu geli karo ee ku qoran tilmaamaha soo-saaraha, sida isku-xirayaasha dibadda iyo dhaawac muuqda.')}</li><li>${t('Do not silence critical alarms, open covers, change service settings, or attempt internal repairs.','Ha damin digniinaha muhiimka ah, ha furin daboollada, ha beddelin dejimaha adeegga, hana isku dayin dayactir gudaha ah.')}</li><li>${t('Record the device model, asset ID, time, symptoms and actions already taken.','Qor nooca qalabka, lambarka hantida, waqtiga, calaamadaha iyo tallaabooyinka la qaaday.')}</li><li>${t('Contact the responsible biomedical engineering/service team and follow the manufacturer’s service procedure.','La xiriir kooxda injineernimada/adeegga qalabka caafimaadka oo raac habraaca adeegga soo-saaraha.')}</li></ul><p><strong>${t('Escalate promptly. This website does not provide device-specific repair instructions.','Si degdeg ah u gudbi. Boggan ma bixiyo tilmaamo dayactir oo qalab gaar ah.')}</strong></p>`;
+});
+function getLogs(){try{return JSON.parse(localStorage.getItem('hm_logs')||'[]')}catch{return []}}
+function showLogs(){const logs=getLogs();$('logList').innerHTML=logs.length?logs.slice().reverse().map(x=>`<div class="log-item"><strong>${escapeHtml(x.device)} · ${escapeHtml(x.date)}</strong>${escapeHtml(x.note)}</div>`).join(''):`<p class="muted">${t('No records saved yet.','Weli wax diiwaan ah lama kaydin.')}</p>`}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('logForm').addEventListener('submit',e=>{e.preventDefault();const device=equipment.find(x=>x.id===$('logDevice').value);const logs=getLogs();logs.push({device:t(device.en,device.so),date:new Date().toLocaleString(),note:$('logNote').value.trim()});localStorage.setItem('hm_logs',JSON.stringify(logs));$('logNote').value='';showLogs()});
+$('languageBtn').addEventListener('click',()=>{lang=lang==='en'?'so':'en';document.documentElement.lang=lang;$('languageBtn').textContent=lang==='en'?'Soomaali':'English';document.querySelectorAll('[data-en]').forEach(el=>el.textContent=el.dataset[lang]);renderEquipment();showLogs();$('result').innerHTML=`<span class="muted">${t('Your guidance will appear here.','Hagitaanku halkan ayuu ka muuqan doonaa.')}</span>`});
+renderEquipment();showLogs();
