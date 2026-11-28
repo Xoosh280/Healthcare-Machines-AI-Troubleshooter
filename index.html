@@ -3,59 +3,115 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b6b68">
-  <title>Healthcare Machines AI Troubleshooter</title>
+  <meta name="theme-color" content="#0b6b66">
+  <meta name="description" content="Healthcare Machines AI Troubleshooter — safe medical equipment information and maintenance records.">
+  <title>Healthcare Machines AI Troubleshooter — Version 3.0</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#"><span class="brand-icon">✚</span><span>Healthcare Machines <b>AI</b><small>TECHNOLOGY SUPPORT</small></span></a>
-  <button id="languageBtn" class="lang" type="button">Soomaali</button>
+  <a class="brand" href="#" aria-label="Healthcare Machines AI home"><span class="brand-mark">✚</span><span><b>SMART HEALTHCARE TECHNOLOGY</b><small>Healthcare Machines AI Troubleshooter</small></span></a>
+  <div class="top-actions">
+    <button id="languageBtn" class="button button-light" type="button">Af Soomaali</button>
+    <a class="button button-primary" href="#support" data-i18n="start">Start troubleshooting</a>
+  </div>
 </header>
+
 <main>
   <section class="hero">
-    <div class="eyebrow" data-en="SMART HEALTHCARE TECHNOLOGY" data-so="TIGNOOLAJIYADDA CAAFIMAADKA CASRIGA AH">SMART HEALTHCARE TECHNOLOGY</div>
-    <h1 data-en="Healthcare Machines AI Troubleshooter" data-so="Kaaliyaha AI ee Cilad-baarista Qalabka Caafimaadka">Healthcare Machines AI Troubleshooter</h1>
-    <p data-en="A practical information hub for healthcare equipment, routine checks and safe escalation." data-so="Xarun macluumaad oo ku saabsan qalabka caafimaadka, hubinta joogtada ah iyo gudbinta ciladaha si ammaan ah.">A practical information hub for healthcare equipment, routine checks and safe escalation.</p>
-    <a class="button primary" href="#troubleshooter" data-en="Start troubleshooting" data-so="Bilow cilad-baarista">Start troubleshooting</a>
-    <div class="hero-note" data-en="For trained healthcare staff. Not a substitute for manufacturer instructions or qualified biomedical engineering support." data-so="Waxaa loogu talagalay shaqaalaha caafimaadka ee tababaran. Ma beddelayo tilmaamaha soo-saaraha ama taageerada injineerka qalabka caafimaadka.">For trained healthcare staff. Not a substitute for manufacturer instructions or qualified biomedical engineering support.</div>
-  </section>
-
-  <section class="stats" aria-label="Platform overview">
-    <div><strong>08+</strong><span data-en="Equipment groups" data-so="Qaybaha qalabka">Equipment groups</span></div>
-    <div><strong>EN / SO</strong><span data-en="Language support" data-so="Luqadaha">Language support</span></div>
-    <div><strong>24/7</strong><span data-en="Reference access" data-so="Helitaanka xogta">Reference access</span></div>
-  </section>
-
-  <section class="section" id="equipment">
-    <div class="section-heading"><div><div class="eyebrow" data-en="EQUIPMENT DIRECTORY" data-so="LIISKA QALABKA">EQUIPMENT DIRECTORY</div><h2 data-en="Explore equipment" data-so="Baadh qalabka">Explore equipment</h2></div></div>
-    <div class="equipment-grid" id="equipmentGrid"></div>
-  </section>
-
-  <section class="section troubleshoot" id="troubleshooter">
-    <div class="section-heading"><div><div class="eyebrow" data-en="GUIDED SUPPORT" data-so="TAAGEERO HAGITAAN AH">GUIDED SUPPORT</div><h2 data-en="Describe the issue" data-so="Sharax dhibaatada">Describe the issue</h2><p data-en="Choose a device and symptom to view safe first checks." data-so="Dooro qalab iyo calaamadda dhibaatada si aad u aragto hubinno hordhac ah oo ammaan ah.">Choose a device and symptom to view safe first checks.</p></div></div>
-    <div class="form-card">
-      <label for="device" data-en="Equipment" data-so="Qalabka">Equipment</label>
-      <select id="device"></select>
-      <label for="symptom" data-en="Issue or symptom" data-so="Dhibaatada ama calaamadda">Issue or symptom</label>
-      <select id="symptom"></select>
-      <button class="button primary" id="checkBtn" data-en="Show safe checks" data-so="Tus hubinnada ammaan ah">Show safe checks</button>
-      <div id="result" class="result" aria-live="polite"><span class="muted" data-en="Your guidance will appear here." data-so="Hagitaanku halkan ayuu ka muuqan doonaa.">Your guidance will appear here.</span></div>
+    <div class="hero-copy">
+      <span class="eyebrow" data-i18n="eyebrow">SAFE EQUIPMENT INFORMATION • VERSION 3.0</span>
+      <h1 data-i18n="heroTitle">Better equipment information. Safer healthcare.</h1>
+      <p data-i18n="heroText">A practical information hub for healthcare equipment, routine checks, maintenance records and safe escalation.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="#directory" data-i18n="explore">Explore equipment</a>
+        <a class="button button-outline" href="#inventory" data-i18n="manage">Manage equipment</a>
+      </div>
+      <p class="safety-note"><strong data-i18n="safetyLabel">Safety first:</strong> <span data-i18n="safetyText">For trained healthcare staff. Follow the manufacturer's instructions and local clinical procedures. This tool does not diagnose faults or authorize repairs.</span></p>
+    </div>
+    <div class="hero-panel">
+      <div class="pulse">♡</div>
+      <h2 data-i18n="hubTitle">Equipment support hub</h2>
+      <p data-i18n="hubText">Find basic reference information, record routine observations and know when to escalate.</p>
+      <div class="stats">
+        <div><b id="equipmentCount">14</b><span data-i18n="equipmentGroups">Equipment groups</span></div>
+        <div><b>EN / SO</b><span data-i18n="languageSupport">Language support</span></div>
+        <div><b>24/7</b><span data-i18n="referenceAccess">Reference access</span></div>
+      </div>
     </div>
   </section>
 
-  <section class="section maintenance">
-    <div class="section-heading"><div><div class="eyebrow" data-en="LOCAL RECORDS" data-so="DIIWAANNADA MAXALLIGA AH">LOCAL RECORDS</div><h2 data-en="Maintenance log" data-so="Diiwaanka dayactirka">Maintenance log</h2><p data-en="Record routine checks on this device. Records stay in this browser only." data-so="Ku qor hubinnada joogtada ah qalabkan. Diiwaannadu waxay ku kaydsan yihiin browser-kan oo keliya.">Record routine checks on this device. Records stay in this browser only.</p></div></div>
-    <form id="logForm" class="form-card">
-      <label for="logDevice" data-en="Equipment" data-so="Qalabka">Equipment</label><select id="logDevice"></select>
-      <label for="logNote" data-en="Check performed / observation" data-so="Hubinta la sameeyay / aragti">Check performed / observation</label>
-      <textarea id="logNote" rows="3" required placeholder="e.g. Visual inspection completed; no visible damage."></textarea>
-      <button class="button primary" type="submit" data-en="Save record" data-so="Kaydi diiwaanka">Save record</button>
-      <div id="logList" class="log-list"></div>
-    </form>
+  <section class="section" id="directory">
+    <div class="section-heading">
+      <div><span class="eyebrow" data-i18n="directoryEyebrow">EQUIPMENT DIRECTORY</span><h2 data-i18n="directoryTitle">Explore equipment</h2><p data-i18n="directoryText">Select a device to view its purpose, routine observations and safe escalation guidance.</p></div>
+      <input id="searchInput" class="search" type="search" placeholder="Search equipment…" aria-label="Search equipment">
+    </div>
+    <div id="equipmentGrid" class="equipment-grid"></div>
+    <div id="equipmentDetail" class="detail-card hidden" aria-live="polite"></div>
   </section>
-  <section class="safety"><strong data-en="Safety first" data-so="Badbaadada ayaa koowaad ah">Safety first</strong><p data-en="If a device is alarming, malfunctioning, damaged, overheating, or may affect patient care: follow the facility emergency procedure, use an approved alternative where directed, label the device out of service when appropriate, and contact the responsible clinical/biomedical engineering team. Never open equipment, bypass alarms, adjust internal settings, or perform electrical/radiation/gas-system repairs based on this website." data-so="Haddii qalabku digniin bixinayo, xumaaday, kululaanayo ama saameyn karo daryeelka bukaanka: raac habraaca degdegga ah ee xarunta, isticmaal qalab kale oo la oggolaaday haddii lagu faro, calaamadee inuusan shaqaynayn marka loo baahdo, lana xiriir kooxda caafimaadka ama injineerka qalabka. Ha furin qalabka, ha damin digniinaha, hana samayn dayactir koronto, shucaac ama gaas adigoo ku salaynaya boggan.">If a device is alarming, malfunctioning, damaged, overheating, or may affect patient care: follow the facility emergency procedure, use an approved alternative where directed, label the device out of service when appropriate, and contact the responsible clinical/biomedical engineering team. Never open equipment, bypass alarms, adjust internal settings, or perform electrical/radiation/gas-system repairs based on this website.</p></section>
+
+  <section class="section support-section" id="support">
+    <div class="section-heading"><div><span class="eyebrow" data-i18n="supportEyebrow">GUIDED SUPPORT</span><h2 data-i18n="supportTitle">Describe the issue</h2><p data-i18n="supportText">Choose a device and observation to see safe first steps. This is a reference guide, not a diagnostic system.</p></div></div>
+    <div class="support-layout">
+      <form id="supportForm" class="panel">
+        <label for="deviceSelect" data-i18n="equipment">Equipment</label>
+        <select id="deviceSelect" required></select>
+        <label for="issueSelect" data-i18n="issue">Issue or symptom</label>
+        <select id="issueSelect" required>
+          <option value="power" data-i18n="issuePower">Device will not power on</option>
+          <option value="alarm" data-i18n="issueAlarm">Alarm or warning message</option>
+          <option value="reading" data-i18n="issueReading">Unexpected or unstable reading</option>
+          <option value="damage" data-i18n="issueDamage">Visible damage, fluid or unusual smell</option>
+          <option value="routine" data-i18n="issueRoutine">Routine check before use</option>
+        </select>
+        <label for="problemDescription" data-i18n="describeProblem">Describe what you observe (do not enter patient information)</label>
+        <textarea id="problemDescription" rows="4" maxlength="600" placeholder="e.g. The screen shows an alarm code…" data-i18n-placeholder="problemPlaceholder"></textarea>
+        <button class="button button-primary full" type="submit" data-i18n="showChecks">Show safe guidance</button>
+      </form>
+      <div id="guidance" class="panel guidance" aria-live="polite"><div class="empty-icon">✓</div><h3 data-i18n="guidancePlaceholder">Your guidance will appear here.</h3><p data-i18n="guidanceHint">If a device may be unsafe, stop using it, follow local procedures and contact the biomedical engineering team.</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="inventory">
+    <div class="section-heading"><div><span class="eyebrow" data-i18n="inventoryEyebrow">EQUIPMENT REGISTER</span><h2 data-i18n="inventoryTitle">Hospital equipment inventory</h2><p data-i18n="inventoryText">Keep a simple browser-based list for hospitals, departments and equipment. Data stays on this device.</p></div></div>
+    <div class="inventory-layout">
+      <form id="inventoryForm" class="panel">
+        <h3 data-i18n="addEquipment">Add equipment</h3>
+        <label for="hospitalInput" data-i18n="hospital">Hospital / facility</label><input id="hospitalInput" required placeholder="e.g. Main Hospital">
+        <label for="departmentInput" data-i18n="department">Department</label><input id="departmentInput" required placeholder="e.g. ICU / Laboratory">
+        <label for="inventoryDevice" data-i18n="equipment">Equipment</label><select id="inventoryDevice"></select>
+        <label for="assetInput" data-i18n="assetId">Asset ID / serial number (optional)</label><input id="assetInput" placeholder="e.g. EQ-001">
+        <label for="statusInput" data-i18n="status">Status</label><select id="statusInput"><option value="In service">In service</option><option value="Needs assessment">Needs assessment</option><option value="Out of service">Out of service</option></select>
+        <button class="button button-primary full" type="submit" data-i18n="saveEquipment">Save equipment</button>
+      </form>
+      <div class="panel">
+        <div class="panel-title-row"><h3 data-i18n="registeredEquipment">Registered equipment</h3><button id="exportInventory" class="button button-light" type="button" data-i18n="exportCsv">Export CSV</button></div>
+        <div id="inventoryList" class="record-list"><p class="muted" data-i18n="noInventory">No equipment registered yet.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="records">
+    <div class="section-heading"><div><span class="eyebrow" data-i18n="recordsEyebrow">LOCAL RECORDS</span><h2 data-i18n="recordsTitle">Maintenance log</h2><p data-i18n="recordsText">Record routine checks and observations. Records stay in this browser only.</p></div></div>
+    <div class="inventory-layout">
+      <form id="logForm" class="panel">
+        <label for="logDevice" data-i18n="equipment">Equipment</label><select id="logDevice"></select>
+        <label for="logFacility" data-i18n="facilityDepartment">Facility / department</label><input id="logFacility" placeholder="Hospital — department">
+        <label for="logObservation" data-i18n="observation">Check performed / observation</label><textarea id="logObservation" rows="4" required placeholder="Describe the routine check or observation. Do not include patient-identifying information."></textarea>
+        <button class="button button-primary full" type="submit" data-i18n="saveRecord">Save record</button>
+      </form>
+      <div class="panel">
+        <div class="panel-title-row"><h3 data-i18n="recentRecords">Recent records</h3><button id="printRecords" class="button button-light" type="button" data-i18n="print">Print / Save PDF</button></div>
+        <div id="logList" class="record-list"><p class="muted" data-i18n="noRecords">No records saved yet.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section escalation">
+    <div class="escalation-icon">!</div><div><h2 data-i18n="escalationTitle">When to stop and escalate</h2><p data-i18n="escalationText">Remove equipment from service when it appears damaged, behaves unexpectedly, fails a required check, or may put a patient or operator at risk. Follow facility policy, label it clearly, use an approved alternative and contact qualified biomedical engineering staff. Do not open equipment covers or attempt internal repairs unless authorized and trained.</p></div>
+  </section>
 </main>
-<footer><span>Healthcare Machines AI Troubleshooter</span><span>© 2026 · Information support platform</span></footer>
+<footer><b>Healthcare Machines AI Troubleshooter</b><span data-i18n="footerText">Educational reference only • No connection to medical devices • No patient data</span></footer>
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>
