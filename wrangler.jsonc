@@ -16,6 +16,20 @@
 
     "run_worker_first": ["/api/*"]
 
-  }
+  },
+
+  "d1_databases": [
+
+    {
+
+      "binding": "DB",
+
+      "database_name": "healthcare-machines-db",
+
+      "database_id": "149e1e07-ebb3-48e8-b36f-49beff7e2360"
+
+    }
+
+  ]
 
 }
