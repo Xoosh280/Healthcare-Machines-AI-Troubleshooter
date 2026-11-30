@@ -51,7 +51,7 @@ $('supportForm').addEventListener('submit',e=>{
  $('guidance').innerHTML=`<div class="priority-badge ${urgent?'priority-urgent':needsReview?'priority-review':'priority-routine'}">${esc(lang==='so'?prioritySo:priority)}</div><div class="empty-icon">${urgent?'!':'✓'}</div><h3>${esc(heading)} — ${esc(lang==='so'?device.so:device.name)}</h3><p><strong>${esc(observed)}:</strong> ${reported}</p><h3>${esc(alertTitle)}</h3><p>${esc(alertText)}</p><p>${esc(t(key))}</p><p>${esc(next)}</p><p><strong>${esc(t('escalate'))}:</strong> ${esc(escalateText)}</p><p class="urgent">${esc(t('urgent'))}</p>`;
 });
 const get=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}};const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-$('inventoryForm').$('inventoryForm').addEventListener('submit', async e => {
+$('inventoryForm').addEventListener('submit', async e => {
 
   e.preventDefault();
 
