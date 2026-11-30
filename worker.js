@@ -20,7 +20,7 @@ export default {
 
     }
 
-    // Database queries
+    // Existing GET endpoints
 
     const queries = {
 
@@ -48,61 +48,339 @@ export default {
 
     if (url.pathname.startsWith("/api/")) {
 
-      if (request.method !== "GET") {
+      // GET: Read database records
 
-        return Response.json(
+      if (request.method === "GET") {
 
-          { ok: false, error: "Method not allowed" },
+        const query = queries[url.pathname];
 
-          { status: 405 }
+        if (!query) {
 
-        );
+          return Response.json(
+
+            { ok: false, error: "API endpoint not found" },
+
+            { status: 404 }
+
+          );
+
+        }
+
+        try {
+
+          const result = await env.DB.prepare(query).all();
+
+          return Response.json({
+
+            ok: true,
+
+            data: result.results
+
+          });
+
+        } catch (error) {
+
+          return Response.json(
+
+            { ok: false, error: "Database query failed" },
+
+            { status: 500 }
+
+          );
+
+        }
+
+      }
+
+      // POST: Save new equipment
+
+      if (
+
+        request.method === "POST" &&
+
+        url.pathname === "/api/equipment"
+
+      ) {
+
+        try {
+
+          const body = await request.json();
+
+          const hospital = String(body.hospital || "").trim();
+
+          const department = String(body.department || "").trim();
+
+          const name = String(body.name || "").trim();
+
+          const category = String(body.category || "").trim();
+
+          const serial = String(body.serial_number || "").trim();
+
+          const status = String(body.status || "Active").trim();
+
+          if (!hospital || !name) {
+
+            return Response.json(
+
+              {
+
+                ok: false,
+
+                error: "Hospital and equipment name are required"
+
+              },
+
+              { status: 400 }
+
+            );
+
+          }
+
+          if (
+
+            hospital.length > 150 ||
+
+            department.length > 100 ||
+
+            name.length > 150 ||
+
+            category.length > 100 ||
+
+            serial.length > 100 ||
+
+            status.length > 50
+
+          ) {
+
+            return Response.json(
+
+              { ok: false, error: "One or more fields are too long" },
+
+              { status: 400 }
+
+            );
+
+          }
+
+          // Find or create hospital
+
+          let hospitalRow = await env.DB.prepare(
+
+            "SELECT id FROM hospitals WHERE name = ? LIMIT 1"
+
+          ).bind(hospital).first();
+
+          if (!hospitalRow) {
+
+            const created = await env.DB.prepare(
+
+              "INSERT INTO hospitals (name, country, city) VALUES (?, ?, ?)"
+
+            ).bind(hospital, "", "").run();
+
+            hospitalRow = { id: created.meta.last_row_id };
+
+          }
+
+          // Save equipment
+
+          const result = await env.DB.prepare(`
+
+            INSERT INTO equipment
+
+            (hospital_id, name, category, serial_number, status, department)
+
+            VALUES (?, ?, ?, ?, ?, ?)
+
+          `).bind(
+
+            hospitalRow.id,
+
+            name,
+
+            category,
+
+            serial,
+
+            status,
+
+            department
+
+          ).run();
+
+          return Response.json({
+
+            ok: true,
+
+            message: "Equipment saved successfully",
+
+            id: result.meta.last_row_id
+
+          });
+
+        } catch (error) {
+
+          return Response.json(
+
+            { ok: false, error: "Could not save equipment" },
+
+            { status: 500 }
+
+          );
+
+        }
 
       }
 
-      const query = queries[url.pathname];
+      // POST: Save maintenance record
 
-      if (!query) {
+      if (
 
-        return Response.json(
+        request.method === "POST" &&
 
-          { ok: false, error: "API endpoint not found" },
+        url.pathname === "/api/maintenance"
 
-          { status: 404 }
+      ) {
 
-        );
+        try {
+
+          const body = await request.json();
+
+          const equipmentId = Number(body.equipment_id);
+
+          const description = String(body.description || "").trim();
+
+          const facility = String(body.facility || "").trim();
+
+          const date = String(body.maintenance_date || "").trim();
+
+          const technician = String(body.technician || "").trim();
+
+          const type = String(body.maintenance_type || "Routine observation").trim();
+
+          if (
+
+            !Number.isInteger(equipmentId) ||
+
+            equipmentId < 1 ||
+
+            !description
+
+          ) {
+
+            return Response.json(
+
+              {
+
+                ok: false,
+
+                error: "Valid equipment ID and description are required"
+
+              },
+
+              { status: 400 }
+
+            );
+
+          }
+
+          if (
+
+            description.length > 2000 ||
+
+            facility.length > 150 ||
+
+            technician.length > 150 ||
+
+            type.length > 100
+
+          ) {
+
+            return Response.json(
+
+              { ok: false, error: "One or more fields are too long" },
+
+              { status: 400 }
+
+            );
+
+          }
+
+          const equipmentRow = await env.DB.prepare(
+
+            "SELECT id FROM equipment WHERE id = ?"
+
+          ).bind(equipmentId).first();
+
+          if (!equipmentRow) {
+
+            return Response.json(
+
+              { ok: false, error: "Equipment not found" },
+
+              { status: 404 }
+
+            );
+
+          }
+
+          const result = await env.DB.prepare(`
+
+            INSERT INTO maintenance
+
+            (equipment_id, maintenance_type, description,
+
+             maintenance_date, technician, facility)
+
+            VALUES (?, ?, ?, ?, ?, ?)
+
+          `).bind(
+
+            equipmentId,
+
+            type,
+
+            description,
+
+            date || null,
+
+            technician,
+
+            facility
+
+          ).run();
+
+          return Response.json({
+
+            ok: true,
+
+            message: "Maintenance record saved successfully",
+
+            id: result.meta.last_row_id
+
+          });
+
+        } catch (error) {
+
+          return Response.json(
+
+            { ok: false, error: "Could not save maintenance record" },
+
+            { status: 500 }
+
+          );
+
+        }
 
       }
 
-      try {
+      return Response.json(
 
-        const result = await env.DB.prepare(query).all();
+        { ok: false, error: "Method or API endpoint not allowed" },
 
-        return Response.json({
+        { status: 405 }
 
-          ok: true,
-
-          data: result.results
-
-        });
-
-      } catch (error) {
-
-        return Response.json(
-
-          {
-
-            ok: false,
-
-            error: "Database query failed"
-
-          },
-
-          { status: 500 }
-
-        );
-
-      }
+      );
 
     }
 
