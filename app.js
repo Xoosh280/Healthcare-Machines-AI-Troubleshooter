@@ -51,7 +51,101 @@ $('supportForm').addEventListener('submit',e=>{
  $('guidance').innerHTML=`<div class="priority-badge ${urgent?'priority-urgent':needsReview?'priority-review':'priority-routine'}">${esc(lang==='so'?prioritySo:priority)}</div><div class="empty-icon">${urgent?'!':'✓'}</div><h3>${esc(heading)} — ${esc(lang==='so'?device.so:device.name)}</h3><p><strong>${esc(observed)}:</strong> ${reported}</p><h3>${esc(alertTitle)}</h3><p>${esc(alertText)}</p><p>${esc(t(key))}</p><p>${esc(next)}</p><p><strong>${esc(t('escalate'))}:</strong> ${esc(escalateText)}</p><p class="urgent">${esc(t('urgent'))}</p>`;
 });
 const get=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}};const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-$('inventoryForm').addEventListener('submit',e=>{e.preventDefault();const rows=get('hm_inventory');rows.unshift({id:Date.now(),hospital:$('hospitalInput').value.trim(),department:$('departmentInput').value.trim(),device:$('inventoryDevice').value,asset:$('assetInput').value.trim(),status:$('statusInput').value});put('hm_inventory',rows);e.target.reset();renderInventory();alert(t('saved'))});
+$('inventoryForm').$('inventoryForm').addEventListener('submit', async e => {
+
+  e.preventDefault();
+
+  const hospital = $('hospitalInput').value.trim();
+
+  const department = $('departmentInput').value.trim();
+
+  const deviceId = $('inventoryDevice').value;
+
+  const asset = $('assetInput').value.trim();
+
+  const status = $('statusInput').value;
+
+  const device = equipment.find(x => x.id === deviceId);
+
+  if (!device) {
+
+    alert('Please select valid equipment.');
+
+    return;
+
+  }
+
+  try {
+
+    const response = await fetch('/api/equipment', {
+
+      method: 'POST',
+
+      headers: { 'Content-Type': 'application/json' },
+
+      body: JSON.stringify({
+
+        hospital,
+
+        department,
+
+        name: device.name,
+
+        category: device.category || device.id,
+
+        serial_number: asset,
+
+        status
+
+      })
+
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error(result.error || 'Could not save equipment');
+
+    }
+
+    const rows = get('hm_inventory');
+
+    rows.unshift({
+
+      id: Date.now(),
+
+      hospital,
+
+      department,
+
+      device: deviceId,
+
+      asset,
+
+      status,
+
+      cloudId: result.id
+
+    });
+
+    put('hm_inventory', rows);
+
+    e.target.reset();
+
+    renderInventory();
+
+    await loadCloudRecords();
+
+    alert('Equipment saved successfully to Cloudflare D1!');
+
+  } catch (error) {
+
+    alert('Equipment was not saved to Cloudflare: ' + error.message);
+
+  }
+
+});
 function renderInventory(){const rows=get('hm_inventory');$('inventoryList').innerHTML=rows.length?rows.map(r=>{const d=equipment.find(x=>x.id===r.device);return `<div class="record-item"><strong>${esc(d?.name||r.device)} — ${esc(r.status)}</strong><small>${esc(r.hospital)} • ${esc(r.department)} ${r.asset?'• '+esc(r.asset):''}</small><button class="button button-light" data-del-inv="${r.id}" type="button">${t('delete')}</button></div>`}).join(''):`<p class="muted">${t('noInventory')}</p>`;$('inventoryList').querySelectorAll('[data-del-inv]').forEach(b=>b.addEventListener('click',()=>{put('hm_inventory',get('hm_inventory').filter(r=>r.id!==Number(b.dataset.delInv)));renderInventory()}))}
 $('logForm').addEventListener('submit',e=>{e.preventDefault();const rows=get('hm_logs');rows.unshift({id:Date.now(),device:$('logDevice').value,facility:$('logFacility').value.trim(),observation:$('logObservation').value.trim(),date:new Date().toLocaleString()});put('hm_logs',rows);e.target.reset();renderLogs();alert(t('saved'))});
 function renderLogs(){const rows=get('hm_logs');$('logList').innerHTML=rows.length?rows.map(r=>{const d=equipment.find(x=>x.id===r.device);return `<div class="record-item"><strong>${esc(d?.name||r.device)}</strong><small>${esc(r.date)} • ${esc(r.facility)}</small><p>${esc(r.observation)}</p><button class="button button-light" data-del-log="${r.id}" type="button">${t('delete')}</button></div>`}).join(''):`<p class="muted">${t('noRecords')}</p>`;$('logList').querySelectorAll('[data-del-log]').forEach(b=>b.addEventListener('click',()=>{put('hm_logs',get('hm_logs').filter(r=>r.id!==Number(b.dataset.delLog)));renderLogs()}))}
