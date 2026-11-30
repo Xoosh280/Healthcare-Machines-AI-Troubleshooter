@@ -106,7 +106,79 @@
       </div>
     </div>
   </section>
+<section class="section" id="cloudDatabase">
 
+  <div class="section-heading">
+
+    <div>
+
+      <span class="eyebrow">CLOUDFLARE DATABASE</span>
+
+      <h2>Cloud Database Dashboard</h2>
+
+      <p>Records retrieved from your Healthcare Machines AI database.</p>
+
+    </div>
+
+    <button id="refreshCloud" class="button button-primary" type="button">
+
+      Refresh records
+
+    </button>
+
+  </div>
+
+  <div id="cloudStatus" class="cloud-status" aria-live="polite">
+
+    Connecting to database...
+
+  </div>
+
+  <div class="cloud-grid">
+
+    <div class="panel">
+
+      <h3>Hospitals</h3>
+
+      <div id="cloudHospitals" class="record-list">Loading...</div>
+
+    </div>
+
+    <div class="panel">
+
+      <h3>Medical Equipment</h3>
+
+      <div id="cloudEquipment" class="record-list">Loading...</div>
+
+    </div>
+
+    <div class="panel">
+
+      <h3>Maintenance History</h3>
+
+      <div id="cloudMaintenance" class="record-list">Loading...</div>
+
+    </div>
+
+    <div class="panel">
+
+      <h3>Calibration Records</h3>
+
+      <div id="cloudCalibration" class="record-list">Loading...</div>
+
+    </div>
+
+    <div class="panel">
+
+      <h3>Repair History</h3>
+
+      <div id="cloudRepairs" class="record-list">Loading...</div>
+
+    </div>
+
+  </div>
+
+</section>
   <section class="section escalation">
     <div class="escalation-icon">!</div><div><h2 data-i18n="escalationTitle">When to stop and escalate</h2><p data-i18n="escalationText">Remove equipment from service when it appears damaged, behaves unexpectedly, fails a required check, or may put a patient or operator at risk. Follow facility policy, label it clearly, use an approved alternative and contact qualified biomedical engineering staff. Do not open equipment covers or attempt internal repairs unless authorized and trained.</p></div>
   </section>
