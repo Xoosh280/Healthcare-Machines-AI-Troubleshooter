@@ -242,7 +242,51 @@ $('logForm').addEventListener('submit', async e => {
   }
 
 });
-function renderLogs(){const rows=get('hm_logs');$('logList').innerHTML=rows.length?rows.map(r=>{const d=equipment.find(x=>x.id===r.device);return `<div class="record-item"><strong>${esc(d?.name||r.device)}</strong><small>${esc(r.date)} • ${esc(r.facility)}</small><p>${esc(r.observation)}</p><button class="button button-light" data-del-log="${r.id}" type="button">${t('delete')}</button></div>`}).join(''):`<p class="muted">${t('noRecords')}</p>`;$('logList').querySelectorAll('[data-del-log]').forEach(b=>b.addEventListener('click',()=>{put('hm_logs',get('hm_logs').filter(r=>r.id!==Number(b.dataset.delLog)));renderLogs()}))}
+async function renderLogs() {
+
+  const box = $('logList');
+
+  box.innerHTML = '<p class="muted">Loading maintenance records...</p>';
+
+  try {
+
+    const response = await fetch('/api/maintenance');
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error('Could not load maintenance records');
+
+    }
+
+    const rows = result.data || [];
+
+    box.innerHTML = rows.length
+
+      ? rows.map(r => `
+
+        <div class="record-item">
+
+          <strong>${esc(r.equipment_name || 'Registered equipment')}</strong>
+
+          <small>${esc(r.maintenance_date || '')} • ${esc(r.facility || '')}</small>
+
+          <p>${esc(r.description || '')}</p>
+
+        </div>
+
+      `).join('')
+
+      : `<p class="muted">${t('noRecords')}</p>`;
+
+  } catch (error) {
+
+    box.innerHTML = '<p class="muted">Could not load maintenance records.</p>';
+
+  }
+
+}
 $('exportInventory').addEventListener('click',()=>{const rows=get('hm_inventory');const data=[['Hospital','Department','Equipment','Asset ID','Status'],...rows.map(r=>[r.hospital,r.department,equipment.find(d=>d.id===r.device)?.name||r.device,r.asset,r.status])];downloadCsv(data,'healthcare-equipment-inventory.csv')});function downloadCsv(rows,name){const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}$('printRecords').addEventListener('click',()=>window.print());
 fillSelects();renderEquipment();renderInventory();renderLogs();
 // CLOUDFLARE D1 DATABASE CONNECTION
