@@ -34,7 +34,15 @@ export default {
 
       "/api/maintenance":
 
-        "SELECT * FROM maintenance ORDER BY id DESC",
+        "/api/maintenance":
+
+  `SELECT maintenance.*, equipment.name AS equipment_name
+
+   FROM maintenance
+
+   LEFT JOIN equipment ON maintenance.equipment_id = equipment.id
+
+   ORDER BY maintenance.id DESC`,
 
       "/api/calibration":
 
