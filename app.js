@@ -159,7 +159,89 @@ $('inventoryForm').addEventListener('submit', async e => {
 
 });
 function renderInventory(){const rows=get('hm_inventory');$('inventoryList').innerHTML=rows.length?rows.map(r=>{const d=equipment.find(x=>x.id===r.device);return `<div class="record-item"><strong>${esc(d?.name||r.device)} — ${esc(r.status)}</strong><small>${esc(r.hospital)} • ${esc(r.department)} ${r.asset?'• '+esc(r.asset):''}</small><button class="button button-light" data-del-inv="${r.id}" type="button">${t('delete')}</button></div>`}).join(''):`<p class="muted">${t('noInventory')}</p>`;$('inventoryList').querySelectorAll('[data-del-inv]').forEach(b=>b.addEventListener('click',()=>{put('hm_inventory',get('hm_inventory').filter(r=>r.id!==Number(b.dataset.delInv)));renderInventory()}))}
-$('logForm').addEventListener('submit',e=>{e.preventDefault();const rows=get('hm_logs');rows.unshift({id:Date.now(),device:$('logDevice').value,facility:$('logFacility').value.trim(),observation:$('logObservation').value.trim(),date:new Date().toLocaleString()});put('hm_logs',rows);e.target.reset();renderLogs();alert(t('saved'))});
+$('logForm').addEventListener('submit', async e => {
+
+  e.preventDefault();
+
+  const equipmentId = Number($('logDevice').value);
+
+  const facility = $('logFacility').value.trim();
+
+  const observation = $('logObservation').value.trim();
+
+  if (!equipmentId || !observation) {
+
+    alert('Please select registered equipment and enter an observation.');
+
+    return;
+
+  }
+
+  try {
+
+    const response = await fetch('/api/maintenance', {
+
+      method: 'POST',
+
+      headers: { 'Content-Type': 'application/json' },
+
+      body: JSON.stringify({
+
+        equipment_id: equipmentId,
+
+        description: observation,
+
+        facility: facility,
+
+        maintenance_type: 'Routine check',
+
+        maintenance_date: new Date().toISOString().slice(0, 10)
+
+      })
+
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error(result.error || 'Could not save maintenance record');
+
+    }
+
+    const rows = get('hm_logs');
+
+    rows.unshift({
+
+      id: Date.now(),
+
+      device: equipmentId,
+
+      facility,
+
+      observation,
+
+      date: new Date().toLocaleString()
+
+    });
+
+    put('hm_logs', rows);
+
+    e.target.reset();
+
+    renderLogs();
+
+    await loadCloudRecords();
+
+    alert('Maintenance record saved to Cloudflare D1!');
+
+  } catch (error) {
+
+    alert('Maintenance record was not saved: ' + error.message);
+
+  }
+
+});
 function renderLogs(){const rows=get('hm_logs');$('logList').innerHTML=rows.length?rows.map(r=>{const d=equipment.find(x=>x.id===r.device);return `<div class="record-item"><strong>${esc(d?.name||r.device)}</strong><small>${esc(r.date)} • ${esc(r.facility)}</small><p>${esc(r.observation)}</p><button class="button button-light" data-del-log="${r.id}" type="button">${t('delete')}</button></div>`}).join(''):`<p class="muted">${t('noRecords')}</p>`;$('logList').querySelectorAll('[data-del-log]').forEach(b=>b.addEventListener('click',()=>{put('hm_logs',get('hm_logs').filter(r=>r.id!==Number(b.dataset.delLog)));renderLogs()}))}
 $('exportInventory').addEventListener('click',()=>{const rows=get('hm_inventory');const data=[['Hospital','Department','Equipment','Asset ID','Status'],...rows.map(r=>[r.hospital,r.department,equipment.find(d=>d.id===r.device)?.name||r.device,r.asset,r.status])];downloadCsv(data,'healthcare-equipment-inventory.csv')});function downloadCsv(rows,name){const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}$('printRecords').addEventListener('click',()=>window.print());
 fillSelects();renderEquipment();renderInventory();renderLogs();
