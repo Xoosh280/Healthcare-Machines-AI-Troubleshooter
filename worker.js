@@ -32,7 +32,7 @@ export default {
 
         "SELECT * FROM equipment ORDER BY id DESC",
 
-      "/api/maintenance":
+      
 
         "/api/maintenance":
 
