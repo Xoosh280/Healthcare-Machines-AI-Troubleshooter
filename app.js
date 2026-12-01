@@ -164,7 +164,43 @@ function renderLogs(){const rows=get('hm_logs');$('logList').innerHTML=rows.leng
 $('exportInventory').addEventListener('click',()=>{const rows=get('hm_inventory');const data=[['Hospital','Department','Equipment','Asset ID','Status'],...rows.map(r=>[r.hospital,r.department,equipment.find(d=>d.id===r.device)?.name||r.device,r.asset,r.status])];downloadCsv(data,'healthcare-equipment-inventory.csv')});function downloadCsv(rows,name){const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}$('printRecords').addEventListener('click',()=>window.print());
 fillSelects();renderEquipment();renderInventory();renderLogs();
 // CLOUDFLARE D1 DATABASE CONNECTION
+async function loadMaintenanceEquipment() {
 
+  const select = $('logDevice');
+
+  select.innerHTML = '<option value="">Loading registered equipment...</option>';
+
+  try {
+
+    const response = await fetch('/api/equipment');
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error('Could not load equipment');
+
+    }
+
+    const rows = result.data || [];
+
+    select.innerHTML =
+
+      '<option value="">Select registered equipment</option>' +
+
+      rows.map(row =>
+
+        `<option value="${Number(row.id)}">${esc(row.name)} — ${esc(row.serial_number || 'No asset ID')}</option>`
+
+      ).join('');
+
+  } catch (error) {
+
+    select.innerHTML = '<option value="">Could not load equipment</option>';
+
+  }
+
+}
 async function loadCloudRecords() {
 
   const endpoints = [
