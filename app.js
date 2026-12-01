@@ -292,3 +292,4 @@ async function loadCloudRecords() {
 $('refreshCloud').addEventListener('click', loadCloudRecords);
 
 loadCloudRecords();
+loadMaintenanceEquipment();
