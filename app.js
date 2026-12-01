@@ -24,7 +24,19 @@ const translations={en:{start:'Start troubleshooting',eyebrow:'SAFE EQUIPMENT IN
 let lang='en';const $=id=>document.getElementById(id);const t=k=>translations[lang][k]||translations.en[k]||k;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderEquipment(filter=''){const grid=$('equipmentGrid');const list=equipment.filter(d=>(d.name+' '+d.so+' '+d.purpose).toLowerCase().includes(filter.toLowerCase()));grid.innerHTML=list.map(d=>`<button class="equipment-card" type="button" data-id="${d.id}"><span class="icon">${d.icon}</span><strong>${lang==='so'?esc(d.so):esc(d.name)}</strong><span>${esc(lang==='so'?d.name:d.purpose)}</span></button>`).join('')||`<p class="muted">${t('emptySearch')}</p>`;grid.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>showDetail(b.dataset.id)));$('equipmentCount').textContent=equipment.length}
 function showDetail(id){const d=equipment.find(x=>x.id===id);if(!d)return;const box=$('equipmentDetail');box.classList.remove('hidden');box.innerHTML=`<span class="detail-tag">${lang==='so'?'QALAB':'EQUIPMENT'}</span><h3>${d.icon} ${esc(lang==='so'?d.so:d.name)}</h3><p>${esc(d.purpose)}</p><h4>${t('purpose')}</h4><p>${esc(d.purpose)}</p><h4>${t('routine')}</h4><ul>${d.checks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h4>${t('escalate')}</h4><p>${esc(d.escalate)}</p>`;box.scrollIntoView({behavior:'smooth',block:'nearest'})}
-function fillSelects(){['deviceSelect','inventoryDevice','logDevice'].forEach(id=>{$(id).innerHTML=equipment.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')})}
+function fillSelects(){
+
+  ['deviceSelect','inventoryDevice'].forEach(id=>{
+
+    $(id).innerHTML=equipment.map(d=>
+
+      `<option value="${d.id}">${esc(d.name)}</option>`
+
+    ).join('');
+
+  });
+
+}
 function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(translations[lang][k])el.textContent=t(k)});$('languageBtn').textContent=lang==='en'?'Af Soomaali':'English';$('searchInput').placeholder=t('search');$('searchInput').setAttribute('aria-label',t('search'));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{const k=el.dataset.i18nPlaceholder;if(translations[lang][k])el.placeholder=t(k)});renderEquipment($('searchInput').value);fillSelects();renderInventory();renderLogs()}
 $('languageBtn').addEventListener('click',()=>{lang=lang==='en'?'so':'en';applyLanguage()});$('searchInput').addEventListener('input',e=>renderEquipment(e.target.value));
 $('supportForm').addEventListener('submit',e=>{
