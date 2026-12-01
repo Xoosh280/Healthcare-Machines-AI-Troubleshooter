@@ -147,9 +147,15 @@ $('inventoryForm').addEventListener('submit', async e => {
 
     renderInventory();
 
-    await loadCloudRecords();
+await loadMaintenanceEquipment();
 
-    alert('Equipment saved successfully to Cloudflare D1!');
+await loadCloudRecords();
+
+alert('Equipment saved successfully to Cloudflare D1!');
+
+    
+
+    
 
   } catch (error) {
 
