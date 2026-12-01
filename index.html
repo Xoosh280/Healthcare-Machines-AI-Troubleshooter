@@ -95,7 +95,13 @@
     <div class="section-heading"><div><span class="eyebrow" data-i18n="recordsEyebrow">LOCAL RECORDS</span><h2 data-i18n="recordsTitle">Maintenance log</h2><p data-i18n="recordsText">Record routine checks and observations. Records stay in this browser only.</p></div></div>
     <div class="inventory-layout">
       <form id="logForm" class="panel">
-        <label for="logDevice" data-i18n="equipment">Equipment</label><select id="logDevice"></select>
+        <label for="logDevice">Registered equipment</label>
+
+<select id="logDevice" required>
+
+  <option value="">Loading registered equipment...</option>
+
+</select>
         <label for="logFacility" data-i18n="facilityDepartment">Facility / department</label><input id="logFacility" placeholder="Hospital — department">
         <label for="logObservation" data-i18n="observation">Check performed / observation</label><textarea id="logObservation" rows="4" required placeholder="Describe the routine check or observation. Do not include patient-identifying information."></textarea>
         <button class="button button-primary full" type="submit" data-i18n="saveRecord">Save record</button>
