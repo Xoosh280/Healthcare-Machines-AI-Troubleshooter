@@ -164,8 +164,63 @@ alert('Equipment saved successfully to Cloudflare D1!');
   }
 
 });
-function renderInventory(){const rows=get('hm_inventory');$('inventoryList').innerHTML=rows.length?rows.map(r=>{const d=equipment.find(x=>x.id===r.device);return `<div class="record-item"><strong>${esc(d?.name||r.device)} — ${esc(r.status)}</strong><small>${esc(r.hospital)} • ${esc(r.department)} ${r.asset?'• '+esc(r.asset):''}</small><button class="button button-light" data-del-inv="${r.id}" type="button">${t('delete')}</button></div>`}).join(''):`<p class="muted">${t('noInventory')}</p>`;$('inventoryList').querySelectorAll('[data-del-inv]').forEach(b=>b.addEventListener('click',()=>{put('hm_inventory',get('hm_inventory').filter(r=>r.id!==Number(b.dataset.delInv)));renderInventory()}))}
-$('logForm').addEventListener('submit', async e => {
+let cloudInventory = [];
+
+async function renderInventory() {
+
+  const box = $('inventoryList');
+
+  box.innerHTML = '<p class="muted">Loading equipment from Cloudflare...</p>';
+
+  try {
+
+    const response = await fetch('/api/equipment');
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error('Could not load equipment');
+
+    }
+
+    cloudInventory = result.data || [];
+
+    if (!cloudInventory.length) {
+
+      box.innerHTML = `<p class="muted">${t('noInventory')}</p>`;
+
+      return;
+
+    }
+
+    box.innerHTML = cloudInventory.map(row => `
+
+      <div class="record-item">
+
+        <strong>${esc(row.name)} — ${esc(row.status || 'Unknown')}</strong>
+
+        <small>
+
+          ${esc(row.department || '')}
+
+          • Asset ID: ${esc(row.serial_number || 'Not provided')}
+
+        </small>
+
+      </div>
+
+    `).join('');
+
+  } catch (error) {
+
+    box.innerHTML =
+
+      '<p class="muted">Could not load equipment from Cloudflare. Please refresh.</p>';
+
+  }
+
+}
 
   e.preventDefault();
 
