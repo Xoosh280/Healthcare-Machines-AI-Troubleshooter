@@ -298,13 +298,17 @@ $('logForm').addEventListener('submit', async e => {
     await loadCloudRecords();
 
     alert('Maintenance record saved to Cloudflare D1!');
-
-  } catch (error) {
+} catch (error) {
 
     alert('Maintenance record was not saved: ' + error.message);
 
   }
+
+});
+
 // SAVE REPAIR HISTORY TO CLOUDFLARE D1
+  
+
 
 $('repairForm').addEventListener('submit', async e => {
 
