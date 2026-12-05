@@ -112,7 +112,81 @@
       </div>
     </div>
   </section>
-<section class="section" id="cloudDatabase">
+<section class="section" id="repairRecords">
+
+  <div class="section-heading">
+
+    <div>
+
+      <span class="eyebrow">REPAIR MANAGEMENT</span>
+
+      <h2>Repair History</h2>
+
+      <p>Record equipment problems and actions taken by qualified technicians.</p>
+
+    </div>
+
+  </div>
+
+  <div class="inventory-layout">
+
+    <form id="repairForm" class="panel">
+
+      <label for="repairDevice">Registered equipment</label>
+
+      <select id="repairDevice" required>
+
+        <option value="">Loading registered equipment...</option>
+
+      </select>
+
+      <label for="repairProblem">Problem observed</label>
+
+      <textarea id="repairProblem" rows="3" required
+
+        placeholder="Describe the equipment problem."></textarea>
+
+      <label for="repairAction">Action taken</label>
+
+      <textarea id="repairAction" rows="3" required
+
+        placeholder="Record the action taken by qualified staff."></textarea>
+
+      <label for="repairDate">Repair date</label>
+
+      <input id="repairDate" type="date" required>
+
+      <label for="repairTechnician">Technician</label>
+
+      <input id="repairTechnician" required
+
+        placeholder="Technician name">
+
+      <label for="repairStatus">Status</label>
+
+      <select id="repairStatus" required>
+
+        <option value="Demo">Demo</option>
+
+        <option value="Pending">Pending</option>
+
+        <option value="Completed">Completed</option>
+
+        <option value="Escalated">Escalated</option>
+
+      </select>
+
+      <button class="button button-primary full" type="submit">
+
+        Save repair record
+
+      </button>
+
+    </form>
+
+  </div>
+
+</section>
 
   <div class="section-heading">
 
