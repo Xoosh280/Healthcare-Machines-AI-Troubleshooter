@@ -221,9 +221,13 @@ async function renderInventory() {
 
 }
 
+$('logForm').addEventListener('submit', async e => {
+
   e.preventDefault();
 
   const equipmentId = Number($('logDevice').value);
+
+  
 
   const facility = $('logFacility').value.trim();
 
