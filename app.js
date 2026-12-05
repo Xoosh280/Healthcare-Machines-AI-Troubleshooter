@@ -304,7 +304,79 @@ $('logForm').addEventListener('submit', async e => {
     alert('Maintenance record was not saved: ' + error.message);
 
   }
+// SAVE REPAIR HISTORY TO CLOUDFLARE D1
 
+$('repairForm').addEventListener('submit', async e => {
+
+  e.preventDefault();
+
+  const equipmentId = Number($('repairDevice').value);
+
+  const problem = $('repairProblem').value.trim();
+
+  const actionTaken = $('repairAction').value.trim();
+
+  const repairDate = $('repairDate').value;
+
+  const technician = $('repairTechnician').value.trim();
+
+  const status = $('repairStatus').value;
+
+  if (!equipmentId || !problem) {
+
+    alert('Please select registered equipment and describe the problem.');
+
+    return;
+
+  }
+
+  try {
+
+    const response = await fetch('/api/repair-history', {
+
+      method: 'POST',
+
+      headers: { 'Content-Type': 'application/json' },
+
+      body: JSON.stringify({
+
+        equipment_id: equipmentId,
+
+        problem,
+
+        action_taken: actionTaken,
+
+        repair_date: repairDate,
+
+        technician,
+
+        status
+
+      })
+
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error(result.error || 'Could not save repair record');
+
+    }
+
+    e.target.reset();
+
+    await loadCloudRecords();
+
+    alert('Repair history saved successfully to Cloudflare D1!');
+
+  } catch (error) {
+
+    alert('Repair record was not saved: ' + error.message);
+
+  }
+
+});
 });
 async function renderLogs() {
 
@@ -436,7 +508,49 @@ async function loadMaintenanceEquipment() {
 
 }
 async function loadCloudRecords() {
+// LOAD REGISTERED EQUIPMENT INTO REPAIR FORM
 
+async function loadRepairEquipment() {
+
+  const select = $('repairDevice');
+
+  select.innerHTML =
+
+    '<option value="">Loading registered equipment...</option>';
+
+  try {
+
+    const response = await fetch('/api/equipment');
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error('Could not load equipment');
+
+    }
+
+    const rows = result.data || [];
+
+    select.innerHTML =
+
+      '<option value="">Select registered equipment</option>' +
+
+      rows.map(row =>
+
+        `<option value="${Number(row.id)}">${esc(row.name)} — ${esc(row.serial_number || 'No asset ID')}</option>`
+
+      ).join('');
+
+  } catch (error) {
+
+    select.innerHTML =
+
+      '<option value="">Could not load equipment</option>';
+
+  }
+
+}
   const endpoints = [
 
     {url:'/api/hospitals', id:'cloudHospitals'},
@@ -523,7 +637,9 @@ async function loadCloudRecords() {
 
 }
 
-$('refreshCloud').addEventListener('click', loadCloudRecords);
-
+$('refreshCloud').addEventListener('click', 
 loadCloudRecords();
+
 loadMaintenanceEquipment();
+
+loadRepairEquipment();
