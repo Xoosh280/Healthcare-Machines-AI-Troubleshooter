@@ -64,8 +64,7 @@ $('supportForm').addEventListener('submit',e=>{
 });
 const get=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}};const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 $('inventoryForm').addEventListener('submit', async e => {
-
-  e.preventDefault();
+    e.preventDefault();
 
   const hospital = $('hospitalInput').value.trim();
 
@@ -348,7 +347,51 @@ async function renderLogs() {
   }
 
 }
-$('exportInventory').addEventListener('click',()=>{const rows=get('hm_inventory');const data=[['Hospital','Department','Equipment','Asset ID','Status'],...rows.map(r=>[r.hospital,r.department,equipment.find(d=>d.id===r.device)?.name||r.device,r.asset,r.status])];downloadCsv(data,'healthcare-equipment-inventory.csv')});function downloadCsv(rows,name){const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}$('printRecords').addEventListener('click',()=>window.print());
+$('exportInventory').addEventListener('click', async () => {
+
+  try {
+
+    const response = await fetch('/api/equipment');
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error(result.error || 'Could not load equipment');
+
+    }
+
+    const rows = result.data || [];
+
+    const data = [
+
+      ['Hospital ID', 'Department', 'Equipment', 'Asset ID', 'Status'],
+
+      ...rows.map(r => [
+
+        r.hospital_id,
+
+        r.department,
+
+        r.name,
+
+        r.serial_number,
+
+        r.status
+
+      ])
+
+    ];
+
+    downloadCsv(data, 'healthcare-equipment-inventory.csv');
+
+  } catch (error) {
+
+    alert('Could not export equipment: ' + error.message);
+
+  }
+
+});
 fillSelects();renderEquipment();renderInventory();renderLogs();
 // CLOUDFLARE D1 DATABASE CONNECTION
 async function loadMaintenanceEquipment() {
