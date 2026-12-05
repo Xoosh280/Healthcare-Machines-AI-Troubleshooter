@@ -637,7 +637,8 @@ async function loadRepairEquipment() {
 
 }
 
-$('refreshCloud').addEventListener('click', 
+$('refreshCloud').addEventListener('click', loadCloudRecords);
+
 loadCloudRecords();
 
 loadMaintenanceEquipment();
