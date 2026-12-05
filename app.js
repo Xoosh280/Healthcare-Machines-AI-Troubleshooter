@@ -377,7 +377,7 @@ $('repairForm').addEventListener('submit', async e => {
   }
 
 });
-});
+
 async function renderLogs() {
 
   const box = $('logList');
