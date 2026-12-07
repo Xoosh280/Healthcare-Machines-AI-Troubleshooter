@@ -474,49 +474,12 @@ $('exportInventory').addEventListener('click', async () => {
 });
 fillSelects();renderEquipment();renderInventory();renderLogs();
 // CLOUDFLARE D1 DATABASE CONNECTION
+
+// LOAD EQUIPMENT INTO MAINTENANCE FORM
+
 async function loadMaintenanceEquipment() {
 
   const select = $('logDevice');
-
-  select.innerHTML = '<option value="">Loading registered equipment...</option>';
-
-  try {
-
-    const response = await fetch('/api/equipment');
-
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-
-      throw new Error('Could not load equipment');
-
-    }
-
-    const rows = result.data || [];
-
-    select.innerHTML =
-
-      '<option value="">Select registered equipment</option>' +
-
-      rows.map(row =>
-
-        `<option value="${Number(row.id)}">${esc(row.name)} — ${esc(row.serial_number || 'No asset ID')}</option>`
-
-      ).join('');
-
-  } catch (error) {
-
-    select.innerHTML = '<option value="">Could not load equipment</option>';
-
-  }
-
-}
-async function loadCloudRecords() {
-// LOAD REGISTERED EQUIPMENT INTO REPAIR FORM
-
-async function loadRepairEquipment() {
-
-  const select = $('repairDevice');
 
   select.innerHTML =
 
@@ -555,6 +518,11 @@ async function loadRepairEquipment() {
   }
 
 }
+
+// LOAD CLOUD DATABASE RECORDS
+
+async function loadCloudRecords() {
+
   const endpoints = [
 
     {url:'/api/hospitals', id:'cloudHospitals'},
@@ -597,7 +565,9 @@ async function loadRepairEquipment() {
 
       if (!rows.length) {
 
-        box.innerHTML = '<p class="muted">No records available.</p>';
+        box.innerHTML =
+
+          '<p class="muted">No records available.</p>';
 
       } else {
 
@@ -641,7 +611,55 @@ async function loadRepairEquipment() {
 
 }
 
+// LOAD REGISTERED EQUIPMENT INTO REPAIR FORM
+
+async function loadRepairEquipment() {
+
+  const select = $('repairDevice');
+
+  select.innerHTML =
+
+    '<option value="">Loading registered equipment...</option>';
+
+  try {
+
+    const response = await fetch('/api/equipment');
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error('Could not load equipment');
+
+    }
+
+    const rows = result.data || [];
+
+    select.innerHTML =
+
+      '<option value="">Select registered equipment</option>' +
+
+      rows.map(row =>
+
+        `<option value="${Number(row.id)}">${esc(row.name)} — ${esc(row.serial_number || 'No asset ID')}</option>`
+
+      ).join('');
+
+  } catch (error) {
+
+    select.innerHTML =
+
+      '<option value="">Could not load equipment</option>';
+
+  }
+
+}
+
+// REFRESH DATABASE DASHBOARD
+
 $('refreshCloud').addEventListener('click', loadCloudRecords);
+
+// START DATABASE FUNCTIONS
 
 loadCloudRecords();
 
