@@ -188,7 +188,7 @@ export default {
 
           }
 
-          if (
+                  if (
 
             hospital.length > 150 ||
 
@@ -200,8 +200,12 @@ export default {
 
             serial.length > 100 ||
 
-            status.length > 
-return corsJson(
+            status.length > 50
+
+          ) {
+
+            return corsJson(
+
               { ok: false, error: "One or more fields are too long" },
 
               { status: 400 }
@@ -209,6 +213,22 @@ return corsJson(
             );
 
           }
+
+        
+
+            
+
+            
+
+            
+
+        
+
+  
+
+              
+
+      
 
           let hospitalRow = await env.DB.prepare(
 
