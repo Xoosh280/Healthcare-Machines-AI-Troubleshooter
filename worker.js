@@ -1,22 +1,64 @@
 export default {
 
   async fetch(request, env) {
+    const corsHeaders = {
 
+      "Access-Control-Allow-Origin": "https://xoosh280.github.io",
+
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+
+      "Access-Control-Allow-Headers": "Content-Type"
+
+    };
+
+    const corsJson = (data, init = {}) =>
+
+      new Response(JSON.stringify(data), {
+
+        ...init,
+
+        headers: {
+
+          "Content-Type": "application/json; charset=utf-8",
+
+          ...corsHeaders,
+
+          ...(init.headers || {})
+
+        }
+
+      });
+
+    if (request.method === "OPTIONS") {
+
+      return new Response(null, {
+
+        status: 204,
+
+        headers: corsHeaders
+
+      });
+
+    }
     const url = new URL(request.url);
 
     // Health check
 
     if (url.pathname === "/api/health") {
 
-      return Response.json({
+      return corsJson({
 
-        ok: true,
+  ok: true,
 
-        message: "Healthcare Machines AI backend is running",
+  message: "Healthcare Machines AI backend is running",
 
-        database: !!env.DB
+  database: !!env.DB
 
-      });
+});
+
+        
+
+      
 
     }
 
@@ -66,7 +108,7 @@ export default {
 
         if (!query) {
 
-          return Response.json(
+          return corsJson(
 
             { ok: false, error: "API endpoint not found" },
 
@@ -80,7 +122,7 @@ export default {
 
           const result = await env.DB.prepare(query).all();
 
-          return Response.json({
+        return corsJson({
 
             ok: true,
 
@@ -90,7 +132,7 @@ export default {
 
         } catch (error) {
 
-          return Response.json(
+          return corsJson(
 
             { ok: false, error: "Database query failed" },
 
@@ -130,7 +172,7 @@ export default {
 
           if (!hospital || !name) {
 
-            return Response.json(
+            return corsJson(
 
               {
 
@@ -158,12 +200,8 @@ export default {
 
             serial.length > 100 ||
 
-            status.length > 50
-
-          ) {
-
-            return Response.json(
-
+            status.length > 
+return corsJson(
               { ok: false, error: "One or more fields are too long" },
 
               { status: 400 }
@@ -214,7 +252,7 @@ export default {
 
           ).run();
 
-          return Response.json({
+          return corsJson({
 
             ok: true,
 
@@ -226,7 +264,7 @@ export default {
 
         } catch (error) {
 
-          return Response.json(
+          return corsJson(
 
             { ok: false, error: "Could not save equipment" },
 
@@ -278,7 +316,7 @@ export default {
 
           ) {
 
-            return Response.json(
+            return corsJson(
 
               {
 
@@ -306,7 +344,7 @@ export default {
 
           ) {
 
-            return Response.json(
+            return corsJson(
 
               { ok: false, error: "One or more fields are too long" },
 
@@ -360,7 +398,7 @@ export default {
 
           ).run();
 
-          return Response.json({
+          return corsJson({
 
             ok: true,
 
@@ -372,7 +410,7 @@ export default {
 
         } catch (error) {
 
-          return Response.json(
+          return corsJson(
 
             { ok: false, error: "Could not save maintenance record" },
 
@@ -428,7 +466,7 @@ export default {
 
           ) {
 
-            return Response.json(
+            return corsJson({
 
               {
 
@@ -456,7 +494,7 @@ export default {
 
           ) {
 
-            return Response.json(
+            return corsJson(
 
               { ok: false, error: "One or more fields are too long" },
 
@@ -474,8 +512,8 @@ export default {
 
           if (!equipmentRow) {
 
-            return Response.json(
-
+            
+return corsJson(
               { ok: false, error: "Equipment not found" },
 
               { status: 404 }
@@ -506,7 +544,7 @@ export default {
 
           ).run();
 
-          return Response.json({
+          return corsJson({
 
             ok: true,
 
@@ -518,7 +556,7 @@ export default {
 
         } catch (error) {
 
-          return Response.json(
+          return corsJson(
 
             { ok: false, error: "Could not save calibration record" },
 
@@ -562,11 +600,7 @@ export default {
 
             equipmentId < 1 ||
 
-            !problem
-
-          ) {
-
-            return Response.json(
+            !return corsJson(
 
               {
 
@@ -596,7 +630,7 @@ export default {
 
           ) {
 
-            return Response.json(
+            return corsJson(
 
               { ok: false, error: "One or more fields are too long" },
 
@@ -614,7 +648,7 @@ export default {
 
           if (!equipmentRow) {
 
-            return Response.json(
+            return corsJson(
 
               { ok: false, error: "Equipment not found" },
 
@@ -648,7 +682,7 @@ export default {
 
           ).run();
 
-          return Response.json({
+          return corsJson({
 
             ok: true,
 
@@ -660,7 +694,7 @@ export default {
 
         } catch (error) {
 
-          return Response.json(
+          return corsJson(
 
             { ok: false, error: "Could not save repair history" },
 
@@ -672,7 +706,7 @@ export default {
 
       }
 
-      return Response.json(
+      return corsJson(
 
         { ok: false, error: "Method or API endpoint not allowed" },
 
