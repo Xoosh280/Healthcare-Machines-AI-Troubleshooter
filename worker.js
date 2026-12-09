@@ -486,21 +486,31 @@ export default {
 
           ) {
 
-            return corsJson({
+            
+return corsJson({
 
-              {
+  ok: false,
 
-                ok: false,
+  error: "Equipment ID, calibration date and result are required"
 
-                error: "Equipment ID, calibration date and result are required"
+},
 
-              },
+{ status: 400 }
 
-              { status: 400 }
+);
+              
+} 
+                
 
-            );
+                
 
-          }
+              
+
+              
+
+            
+
+          
 
           if (
 
