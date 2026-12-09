@@ -626,25 +626,61 @@ return corsJson(
 
           if (
 
-            !Number.isInteger(equipmentId) ||
+  !Number.isInteger(equipmentId) ||
 
-            equipmentId < 1 ||
+  equipmentId < 1 ||
 
-            !return corsJson(
+  !problem
 
-              {
+) {
 
-                ok: false,
+  return corsJson(
 
-                error: "Equipment ID and problem description are required"
+    {
 
-              },
+      ok: false,
 
-              { status: 400 }
+      error: "Equipment ID and problem description are required"
 
-            );
+    },
 
-          }
+    { status: 400 }
+
+  );
+
+}
+
+            
+
+            
+
+          
+
+  
+
+
+
+    
+
+  
+
+  
+
+
+
+              
+
+              
+
+                
+
+              
+
+            
+
+            
+
+          
 
           if (
 
