@@ -88,7 +88,7 @@ $('inventoryForm').addEventListener('submit', async e => {
 
   try {
 
-    const response = await fetch('/api/equipment', {
+    fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment', {
 
       method: 'POST',
 
@@ -243,7 +243,7 @@ $('logForm').addEventListener('submit', async e => {
 
   try {
 
-    const response = await fetch('/api/maintenance', {
+    fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance', {
 
       method: 'POST',
 
@@ -336,7 +336,7 @@ $('repairForm').addEventListener('submit', async e => {
 
   try {
 
-    const response = await fetch('/api/repair-history', {
+    fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/repair-history', {
 
       method: 'POST',
 
@@ -431,7 +431,7 @@ $('exportInventory').addEventListener('click', async () => {
 
   try {
 
-    const response = await fetch('/api/equipment');
+    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment');
 
     const result = await response.json();
 
@@ -487,7 +487,7 @@ async function loadMaintenanceEquipment() {
 
   try {
 
-    const response = await fetch('/api/equipment');
+    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment');
 
     const result = await response.json();
 
@@ -523,19 +523,29 @@ async function loadMaintenanceEquipment() {
 
 async function loadCloudRecords() {
 
-  const endpoints = [
+ const API = 'https://healthcare-machine-aix.xoosh280.workers.dev';
 
-    {url:'/api/hospitals', id:'cloudHospitals'},
+const endpoints = [
 
-    {url:'/api/equipment', id:'cloudEquipment'},
+  {url: API + '/api/hospitals', id:'cloudHospitals'},
 
-    {url:'/api/maintenance', id:'cloudMaintenance'},
+  {url: API + '/api/equipment', id:'cloudEquipment'},
 
-    {url:'/api/calibration', id:'cloudCalibration'},
+  {url: API + '/api/maintenance', id:'cloudMaintenance'},
 
-    {url:'/api/repair-history', id:'cloudRepairs'}
+  {url: API + '/api/calibration', id:'cloudCalibration'},
 
-  ];
+  {url: API + '/api/repair-history', id:'cloudRepairs'}
+
+];
+
+    
+
+ 
+
+    
+
+  
 
   const status = $('cloudStatus');
 
@@ -623,7 +633,7 @@ async function loadRepairEquipment() {
 
   try {
 
-    const response = await fetch('/api/equipment');
+    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment');
 
     const result = await response.json();
 
