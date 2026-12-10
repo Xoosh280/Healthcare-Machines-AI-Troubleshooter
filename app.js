@@ -173,7 +173,7 @@ async function renderInventory() {
 
   try {
 
-    const response = await fetch('/api/equipment');
+    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment');
 
     const result = await response.json();
 
