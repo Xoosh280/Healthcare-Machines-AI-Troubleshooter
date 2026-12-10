@@ -392,8 +392,6 @@ async function renderLogs() {
 
     fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance')
 
-    const result = await response.json();
-
     if (!response.ok || !result.ok) {
 
       throw new Error('Could not load maintenance records');
