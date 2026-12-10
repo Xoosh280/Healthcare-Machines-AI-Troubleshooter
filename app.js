@@ -390,7 +390,7 @@ async function renderLogs() {
 
   try {
 
-    const response = await fetch('/api/maintenance');
+    fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance')
 
     const result = await response.json();
 
