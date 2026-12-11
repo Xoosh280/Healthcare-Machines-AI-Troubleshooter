@@ -411,7 +411,6 @@ const response = await fetch(
     }
 
     const rows = result.data || [];
-
     box.innerHTML = rows.length
 
       ? rows.map(r => `
@@ -426,9 +425,30 @@ const response = await fetch(
 
           </div>
 
-       ).join('')
+        `).join('')
 
-  : `<p class="muted">${t('noRecords')}</p>`;    
+      : `<p class="muted">${t('noRecords')}</p>`;
+    
+
+      
+
+            
+
+           
+
+            
+
+                    
+
+        
+
+                
+        
+
+        
+       
+
+  
 
   } catch (error) {
 
