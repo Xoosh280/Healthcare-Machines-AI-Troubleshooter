@@ -336,7 +336,7 @@ $('repairForm').addEventListener('submit', async e => {
 
   try {
 
-  const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance', {  
+  const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/repair-history', {
 
       method: 'POST',
 
