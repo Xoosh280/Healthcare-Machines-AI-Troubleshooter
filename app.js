@@ -88,7 +88,7 @@ $('inventoryForm').addEventListener('submit', async e => {
 
   try {
 
-    fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment', {
+    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance', {
 
       method: 'POST',
 
@@ -243,7 +243,7 @@ $('logForm').addEventListener('submit', async e => {
 
   try {
 
-    fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance', {
+   const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance', {
 
       method: 'POST',
 
@@ -336,7 +336,7 @@ $('repairForm').addEventListener('submit', async e => {
 
   try {
 
-    fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/repair-history', {
+  const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance', {  
 
       method: 'POST',
 
