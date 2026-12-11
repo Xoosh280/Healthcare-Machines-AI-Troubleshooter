@@ -382,6 +382,8 @@ $('repairForm').addEventListener('submit', async e => {
 
 });
 
+
+
 async function renderLogs() {
 
   const box = $('logList');
@@ -390,11 +392,21 @@ async function renderLogs() {
 
   try {
 
-    fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance')
+    
+const response = await fetch(
+
+  'https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance'
+
+);
+      
+
+   
+
+    const result = await response.json();
 
     if (!response.ok || !result.ok) {
 
-      throw new Error('Could not load maintenance records');
+      throw new Error(result.error || 'Could not load maintenance records');
 
     }
 
@@ -404,27 +416,71 @@ async function renderLogs() {
 
       ? rows.map(r => `
 
-        <div class="record-item">
+          <div class="record-item">
 
-          <strong>${esc(r.equipment_name || 'Registered equipment')}</strong>
+            <strong>${esc(r.equipment_name || 'Registered equipment')}</strong>
 
-          <small>${esc(r.maintenance_date || '')} • ${esc(r.facility || '')}</small>
+            <small>${esc(r.maintenance_date || '')} • ${esc(r.facility || '')}</small>
 
-          <p>${esc(r.description || '')}</p>
+            <p>${esc(r.description || '')}</p>
 
-        </div>
+          </div>
 
-      `).join('')
+       ).join('')
 
-      : `<p class="muted">${t('noRecords')}</p>`;
+  : `<p class="muted">${t('noRecords')}</p>`;    
 
   } catch (error) {
 
-    box.innerHTML = '<p class="muted">Could not load maintenance records.</p>';
+    console.error('Maintenance records loading error:', error);
+
+    box.innerHTML =
+
+      '<p class="muted">Could not load maintenance records.</p>';
 
   }
 
 }
+
+
+            
+
+      
+
+
+
+ 
+
+  
+   
+
+    
+
+     
+
+    
+
+   
+
+   
+
+     
+
+        
+
+         
+
+          
+
+      
+
+      
+
+     
+
+ 
+
+    
 $('exportInventory').addEventListener('click', async () => {
 
   try {
