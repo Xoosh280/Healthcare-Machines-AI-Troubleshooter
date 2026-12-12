@@ -199,7 +199,69 @@
 
   </div>
 
-</section>
+<section class="section" id="calibrationRecords">
+
+  <div class="section-heading">
+
+    <div>
+
+      <span class="eyebrow">CALIBRATION MANAGEMENT</span>
+
+      <h2>Calibration Records</h2>
+
+      <p>Record equipment calibration dates, results and next due dates.</p>
+
+    </div>
+
+  </div>
+
+  <div class="inventory-layout">
+
+    <form id="calibrationForm" class="panel">
+
+      <label for="calibrationDevice">Registered equipment</label>
+
+      <select id="calibrationDevice" required>
+
+        <option value="">Loading registered equipment...</option>
+
+      </select>
+
+      <label for="calibrationDate">Calibration date</label>
+
+      <input id="calibrationDate" type="date" required>
+
+      <label for="nextDueDate">Next due date</label>
+
+      <input id="nextDueDate" type="date">
+
+      <label for="calibrationResult">Calibration result</label>
+
+      <textarea id="calibrationResult" rows="3"
+
+        maxlength="1000" required
+
+        placeholder="Record the calibration result."></textarea>
+
+      <label for="calibrationTechnician">Technician</label>
+
+      <input id="calibrationTechnician"
+
+        maxlength="150"
+
+        placeholder="Technician name">
+
+      <button class="button button-primary full" type="submit">
+
+        Save calibration record
+
+      </button>
+
+    </form>
+
+  </div>
+
+</section></section>
 <section class="section" id="cloudDatabase">
   <div class="section-heading">
 
