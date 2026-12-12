@@ -1,791 +1,1047 @@
+const ALLOWED_ORIGIN =
+
+  "https://xoosh280.github.io";
+
+const SESSION_DAYS = 7;
+
+const PBKDF2_ITERATIONS = 210000;
+
+function corsHeaders() {
+
+  return {
+
+    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+
+    "Access-Control-Max-Age": "86400"
+
+  };
+
+}
+
+function json(data, status = 200) {
+
+  return new Response(JSON.stringify(data), {
+
+    status,
+
+    headers: {
+
+      ...corsHeaders(),
+
+      "Content-Type": "application/json"
+
+    }
+
+  });
+
+}
+
+async function readBody(request) {
+
+  try {
+
+    return await request.json();
+
+  } catch {
+
+    return null;
+
+  }
+
+}
+
+function base64(bytes) {
+
+  let binary = "";
+
+  for (const byte of bytes) {
+
+    binary += String.fromCharCode(byte);
+
+  }
+
+  return btoa(binary);
+
+}
+
+function randomBytes(length) {
+
+  const bytes = new Uint8Array(length);
+
+  crypto.getRandomValues(bytes);
+
+  return bytes;
+
+}
+
+async function sha256(value) {
+
+  const data = new TextEncoder().encode(value);
+
+  const digest = await crypto.subtle.digest("SHA-256", data);
+
+  return base64(new Uint8Array(digest));
+
+}
+
+async function makePasswordHash(password) {
+
+  const salt = randomBytes(16);
+
+  const key = await crypto.subtle.importKey(
+
+    "raw",
+
+    new TextEncoder().encode(password),
+
+    "PBKDF2",
+
+    false,
+
+    ["deriveBits"]
+
+  );
+
+  const bits = await crypto.subtle.deriveBits(
+
+    {
+
+      name: "PBKDF2",
+
+      salt,
+
+      iterations: PBKDF2_ITERATIONS,
+
+      hash: "SHA-256"
+
+    },
+
+    key,
+
+    256
+
+  );
+
+  return [
+
+    "pbkdf2",
+
+    PBKDF2_ITERATIONS,
+
+    base64(salt),
+
+    base64(new Uint8Array(bits))
+
+  ].join("$");
+
+}
+
+async function verifyPassword(password, stored) {
+
+  try {
+
+    const parts = stored.split("$");
+
+    if (parts.length !== 4 || parts[0] !== "pbkdf2") {
+
+      return false;
+
+    }
+
+    const iterations = Number(parts[1]);
+
+    if (
+
+      !Number.isInteger(iterations) ||
+
+      iterations < 100000 ||
+
+      iterations > 1000000
+
+    ) {
+
+      return false;
+
+    }
+
+    const salt = Uint8Array.from(
+
+      atob(parts[2]),
+
+      character => character.charCodeAt(0)
+
+    );
+
+    const expected = Uint8Array.from(
+
+      atob(parts[3]),
+
+      character => character.charCodeAt(0)
+
+    );
+
+    const key = await crypto.subtle.importKey(
+
+      "raw",
+
+      new TextEncoder().encode(password),
+
+      "PBKDF2",
+
+      false,
+
+      ["deriveBits"]
+
+    );
+
+    const bits = await crypto.subtle.deriveBits(
+
+      {
+
+        name: "PBKDF2",
+
+        salt,
+
+        iterations,
+
+        hash: "SHA-256"
+
+      },
+
+      key,
+
+      256
+
+    );
+
+    const actual = new Uint8Array(bits);
+
+    if (actual.length !== expected.length) return false;
+
+    let difference = 0;
+
+    for (let i = 0; i < actual.length; i++) {
+
+      difference |= actual[i] ^ expected[i];
+
+    }
+
+    return difference === 0;
+
+  } catch {
+
+    return false;
+
+  }
+
+}
+
+async function createSession(env, userId) {
+
+  const token = base64(randomBytes(32))
+
+    .replace(/\+/g, "-")
+
+    .replace(/\//g, "_")
+
+    .replace(/=/g, "");
+
+  const tokenHash = await sha256(token);
+
+  const expires = new Date(
+
+    Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
+
+  ).toISOString();
+
+  await env.DB.prepare(`
+
+    INSERT INTO sessions (user_id, token_hash, expires_at)
+
+    VALUES (?, ?, ?)
+
+  `).bind(userId, tokenHash, expires).run();
+
+  return { token, expires };
+
+}
+
+async function authenticate(request, env) {
+
+  const header = request.headers.get("Authorization") || "";
+
+  if (!header.startsWith("Bearer ")) {
+
+    return null;
+
+  }
+
+  const token = header.slice(7).trim();
+
+  if (!token) return null;
+
+  const tokenHash = await sha256(token);
+
+  return await env.DB.prepare(`
+
+    SELECT
+
+      users.id AS user_id,
+
+      users.hospital_id,
+
+      users.full_name,
+
+      users.email,
+
+      users.role,
+
+      hospitals.name AS hospital_name,
+
+      hospitals.country,
+
+      hospitals.city
+
+    FROM sessions
+
+    JOIN users ON users.id = sessions.user_id
+
+    JOIN hospitals ON hospitals.id = users.hospital_id
+
+    WHERE sessions.token_hash = ?
+
+      AND sessions.revoked_at IS NULL
+
+      AND sessions.expires_at > ?
+
+    LIMIT 1
+
+  `).bind(tokenHash, new Date().toISOString()).first();
+
+}
+
 export default {
 
   async fetch(request, env) {
-    const corsHeaders = {
 
-      "Access-Control-Allow-Origin": "https://xoosh280.github.io",
+    try {
 
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      const url = new URL(request.url);
 
-      "Access-Control-Allow-Headers": "Content-Type"
+      const path = url.pathname;
 
-    };
+      const method = request.method;
 
-    const corsJson = (data, init = {}) =>
+      if (request.headers.get("Origin") &&
 
-      new Response(JSON.stringify(data), {
+          request.headers.get("Origin") !== ALLOWED_ORIGIN) {
 
-        ...init,
-
-        headers: {
-
-          "Content-Type": "application/json; charset=utf-8",
-
-          ...corsHeaders,
-
-          ...(init.headers || {})
-
-        }
-
-      });
-
-    if (request.method === "OPTIONS") {
-
-      return new Response(null, {
-
-        status: 204,
-
-        headers: corsHeaders
-
-      });
-
-    }
-    const url = new URL(request.url);
-
-    // Health check
-
-    if (url.pathname === "/api/health") {
-
-      return corsJson({
-
-  ok: true,
-
-  message: "Healthcare Machines AI backend is running",
-
-  database: !!env.DB
-
-});
-
-        
-
-      
-
-    }
-
-    // GET endpoints
-
-    const queries = {
-
-      "/api/hospitals":
-
-        "SELECT * FROM hospitals ORDER BY id DESC",
-
-      "/api/equipment":
-
-        "SELECT * FROM equipment ORDER BY id DESC",
-
-      "/api/maintenance": `
-
-        SELECT maintenance.*, equipment.name AS equipment_name
-
-        FROM maintenance
-
-        LEFT JOIN equipment
-
-          ON maintenance.equipment_id = equipment.id
-
-        ORDER BY maintenance.id DESC
-
-      `,
-
-      "/api/calibration":
-
-        "SELECT * FROM calibration ORDER BY id DESC",
-
-      "/api/repair-history":
-
-        "SELECT * FROM repair_history ORDER BY id DESC"
-
-    };
-
-    if (url.pathname.startsWith("/api/")) {
-
-      // GET: Read database records
-
-      if (request.method === "GET") {
-
-        const query = queries[url.pathname];
-
-        if (!query) {
-
-          return corsJson(
-
-            { ok: false, error: "API endpoint not found" },
-
-            { status: 404 }
-
-          );
-
-        }
-
-        try {
-
-          const result = await env.DB.prepare(query).all();
-
-        return corsJson({
-
-            ok: true,
-
-            data: result.results
-
-          });
-
-        } catch (error) {
-
-          return corsJson(
-
-            { ok: false, error: "Database query failed" },
-
-            { status: 500 }
-
-          );
-
-        }
+        return json({ error: "Origin not allowed" }, 403);
 
       }
 
-      // POST: Save new equipment
+      if (method === "OPTIONS") {
 
-      if (
+        return new Response(null, {
 
-        request.method === "POST" &&
+          status: 204,
 
-        url.pathname === "/api/equipment"
+          headers: corsHeaders()
 
-      ) {
+        });
+
+      }
+
+      if (!env.DB) {
+
+        return json({ error: "Database binding DB is missing" }, 500);
+
+      }
+
+      // Public health check
+
+      if (path === "/api/health" && method === "GET") {
+
+        return json({
+
+          ok: true,
+
+          message: "Healthcare Machines AI backend is running",
+
+          database: true
+
+        });
+
+      }
+
+      // Hospital registration
+
+      if (path === "/api/register" && method === "POST") {
+
+        const body = await readBody(request);
+
+        if (!body) return json({ error: "Invalid request" }, 400);
+
+        const hospitalName = String(body.hospital_name || "").trim();
+
+        const country = String(body.country || "").trim();
+
+        const city = String(body.city || "").trim();
+
+        const fullName = String(body.full_name || "").trim();
+
+        const email = String(body.email || "").trim().toLowerCase();
+
+        const password = String(body.password || "");
+
+        if (
+
+          !hospitalName ||
+
+          !country ||
+
+          !city ||
+
+          !fullName ||
+
+          !email ||
+
+          !password
+
+        ) {
+
+          return json({ error: "Please complete all fields" }, 400);
+
+        }
+
+        if (
+
+          hospitalName.length > 150 ||
+
+          country.length > 100 ||
+
+          city.length > 100 ||
+
+          fullName.length > 150 ||
+
+          email.length > 254
+
+        ) {
+
+          return json({ error: "A field is too long" }, 400);
+
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+
+          return json({ error: "Enter a valid email address" }, 400);
+
+        }
+
+        if (password.length < 12 || password.length > 128) {
+
+          return json({
+
+            error: "Password must be at least 12 characters"
+
+          }, 400);
+
+        }
+
+        const existing = await env.DB.prepare(
+
+          "SELECT id FROM users WHERE email = ? LIMIT 1"
+
+        ).bind(email).first();
+
+        if (existing) {
+
+          return json({ error: "An account with this email already exists" }, 409);
+
+        }
+
+        const passwordHash = await makePasswordHash(password);
+
+        // Create a new hospital. Never automatically claim an old hospital.
+
+        const hospitalResult = await env.DB.prepare(`
+
+          INSERT INTO hospitals (name, country, city)
+
+          VALUES (?, ?, ?)
+
+        `).bind(hospitalName, country, city).run();
+
+        const hospitalId = hospitalResult.meta.last_row_id;
+
+        if (!hospitalId) {
+
+          return json({ error: "Could not create hospital" }, 500);
+
+        }
 
         try {
 
-          const body = await request.json();
+          const userResult = await env.DB.prepare(`
 
-          const hospital = String(body.hospital || "").trim();
+            INSERT INTO users
 
-          const department = String(body.department || "").trim();
+              (hospital_id, full_name, email, password_hash, role)
 
-          const name = String(body.name || "").trim();
-
-          const category = String(body.category || "").trim();
-
-          const serial = String(body.serial_number || "").trim();
-
-          const status = String(body.status || "Active").trim();
-
-          if (!hospital || !name) {
-
-            return corsJson(
-
-              {
-
-                ok: false,
-
-                error: "Hospital and equipment name are required"
-
-              },
-
-              { status: 400 }
-
-            );
-
-          }
-
-                  if (
-
-            hospital.length > 150 ||
-
-            department.length > 100 ||
-
-            name.length > 150 ||
-
-            category.length > 100 ||
-
-            serial.length > 100 ||
-
-            status.length > 50
-
-          ) {
-
-            return corsJson(
-
-              { ok: false, error: "One or more fields are too long" },
-
-              { status: 400 }
-
-            );
-
-          }
-
-        
-
-            
-
-            
-
-            
-
-        
-
-  
-
-              
-
-      
-
-          let hospitalRow = await env.DB.prepare(
-
-            "SELECT id FROM hospitals WHERE name = ? LIMIT 1"
-
-          ).bind(hospital).first();
-
-          if (!hospitalRow) {
-
-            const created = await env.DB.prepare(
-
-              "INSERT INTO hospitals (name, country, city) VALUES (?, ?, ?)"
-
-            ).bind(hospital, "", "").run();
-
-            hospitalRow = { id: created.meta.last_row_id };
-
-          }
-
-          const result = await env.DB.prepare(`
-
-            INSERT INTO equipment
-
-            (hospital_id, name, category, serial_number, status, department)
-
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, 'admin')
 
           `).bind(
 
-            hospitalRow.id,
+            hospitalId,
 
-            name,
+            fullName,
 
-            category,
+            email,
 
-            serial,
-
-            status,
-
-            department
+            passwordHash
 
           ).run();
 
-          return corsJson({
+          const userId = userResult.meta.last_row_id;
+
+          const session = await createSession(env, userId);
+
+          return json({
 
             ok: true,
 
-            message: "Equipment saved successfully",
+            message: "Hospital account created",
 
-            id: result.meta.last_row_id
+            token: session.token,
 
-          });
+            expires_at: session.expires,
+
+            user: {
+
+              id: userId,
+
+              full_name: fullName,
+
+              email,
+
+              role: "admin",
+
+              hospital_id: hospitalId,
+
+              hospital_name: hospitalName
+
+            }
+
+          }, 201);
 
         } catch (error) {
 
-          return corsJson(
+          await env.DB.prepare(`
 
-            { ok: false, error: "Could not save equipment" },
+            DELETE FROM hospitals
 
-            { status: 500 }
+            WHERE id = ?
 
-          );
+              AND NOT EXISTS (
+
+                SELECT 1 FROM users WHERE hospital_id = ?
+
+              )
+
+          `).bind(hospitalId, hospitalId).run();
+
+          throw error;
 
         }
 
       }
 
-      // POST: Save maintenance record
+      // Login
 
-      if (
+      if (path === "/api/login" && method === "POST") {
 
-        request.method === "POST" &&
+        const body = await readBody(request);
 
-        url.pathname === "/api/maintenance"
+        if (!body) return json({ error: "Invalid request" }, 400);
 
-      ) {
+        const email = String(body.email || "").trim().toLowerCase();
 
-        try {
+        const password = String(body.password || "");
 
-          const body = await request.json();
+        if (!email || !password) {
 
-          const equipmentId = Number(body.equipment_id);
+          return json({ error: "Enter email and password" }, 400);
 
-          const description = String(body.description || "").trim();
+        }
 
-          const facility = String(body.facility || "").trim();
+        const user = await env.DB.prepare(`
 
-          const date = String(body.maintenance_date || "").trim();
+          SELECT id, hospital_id, full_name, email, password_hash, role
 
-          const technician = String(body.technician || "").trim();
+          FROM users
 
-          const type = String(
+          WHERE email = ?
 
-            body.maintenance_type || "Routine observation"
+          LIMIT 1
 
-          ).trim();
+        `).bind(email).first();
 
-          if (
+        if (!user || !(await verifyPassword(password, user.password_hash))) {
 
-            !Number.isInteger(equipmentId) ||
+          return json({ error: "Invalid email or password" }, 401);
 
-            equipmentId < 1 ||
+        }
 
-            !description
+        const hospital = await env.DB.prepare(`
 
-          ) {
+          SELECT id, name, country, city
 
-            return corsJson(
+          FROM hospitals
 
-              {
+          WHERE id = ?
 
-                ok: false,
+        `).bind(user.hospital_id).first();
 
-                error: "Valid equipment ID and description are required"
+        if (!hospital) {
 
-              },
+          return json({ error: "Hospital account unavailable" }, 403);
 
-              { status: 400 }
+        }
 
-            );
+        const session = await createSession(env, user.id);
 
-          }
+        return json({
 
-          if (
+          ok: true,
 
-            description.length > 2000 ||
+          token: session.token,
 
-            facility.length > 150 ||
+          expires_at: session.expires,
 
-            technician.length > 150 ||
+          user: {
 
-            type.length > 100
+            id: user.id,
 
-          ) {
+            full_name: user.full_name,
 
-            return corsJson(
+            email: user.email,
 
-              { ok: false, error: "One or more fields are too long" },
+            role: user.role,
 
-              { status: 400 }
+            hospital_id: user.hospital_id,
 
-            );
-
-          }
-
-          const equipmentRow = await env.DB.prepare(
-
-            "SELECT id FROM equipment WHERE id = ?"
-
-          ).bind(equipmentId).first();
-
-          if (!equipmentRow) {
-
-            return Response.json(
-
-              { ok: false, error: "Equipment not found" },
-
-              { status: 404 }
-
-            );
+            hospital_name: hospital.name
 
           }
 
-          const result = await env.DB.prepare(`
+        });
 
-            INSERT INTO maintenance
+      }
+
+      // All remaining API routes require a valid login
+
+      const user = await authenticate(request, env);
+
+      if (!user) {
+
+        return json({ error: "Please log in to access hospital records" }, 401);
+
+      }
+
+      // Current account
+
+      if (path === "/api/me" && method === "GET") {
+
+        return json({ ok: true, user });
+
+      }
+
+      // Logout
+
+      if (path === "/api/logout" && method === "POST") {
+
+        const header = request.headers.get("Authorization") || "";
+
+        const token = header.slice(7).trim();
+
+        const tokenHash = await sha256(token);
+
+        await env.DB.prepare(`
+
+          UPDATE sessions
+
+          SET revoked_at = ?
+
+          WHERE token_hash = ?
+
+            AND revoked_at IS NULL
+
+        `).bind(new Date().toISOString(), tokenHash).run();
+
+        return json({ ok: true, message: "Logged out" });
+
+      }
+
+      // Only this hospital
+
+      if (path === "/api/hospitals" && method === "GET") {
+
+        return json([{
+
+          id: user.hospital_id,
+
+          name: user.hospital_name,
+
+          country: user.country,
+
+          city: user.city
+
+        }]);
+
+      }
+
+      // Equipment belonging to this hospital
+
+      if (path === "/api/equipment" && method === "GET") {
+
+        const result = await env.DB.prepare(`
+
+          SELECT *
+
+          FROM equipment
+
+          WHERE hospital_id = ?
+
+          ORDER BY id DESC
+
+        `).bind(user.hospital_id).all();
+
+        return json(result.results || []);
+
+      }
+
+      if (path === "/api/equipment" && method === "POST") {
+
+        const body = await readBody(request);
+
+        if (!body) return json({ error: "Invalid request" }, 400);
+
+        const name = String(body.name || body.equipment || "").trim();
+
+        const category = String(body.category || "").trim();
+
+        const manufacturer = String(body.manufacturer || "").trim();
+
+        const model = String(body.model || "").trim();
+
+        const serial = String(body.serial_number || body.asset_id || "").trim();
+
+        const status = String(body.status || "Active").trim();
+
+        const department = String(body.department || "").trim();
+
+        if (!name) return json({ error: "Equipment name is required" }, 400);
+
+        const result = await env.DB.prepare(`
+
+          INSERT INTO equipment
+
+            (hospital_id, name, category, manufacturer, model,
+
+             serial_number, status, department)
+
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+
+        `).bind(
+
+          user.hospital_id,
+
+          name,
+
+          category,
+
+          manufacturer,
+
+          model,
+
+          serial,
+
+          status,
+
+          department
+
+        ).run();
+
+        return json({
+
+          ok: true,
+
+          id: result.meta.last_row_id,
+
+          message: "Equipment saved"
+
+        }, 201);
+
+      }
+
+      // Maintenance records
+
+      if (path === "/api/maintenance" && method === "GET") {
+
+        const result = await env.DB.prepare(`
+
+          SELECT m.*, e.name AS equipment_name
+
+          FROM maintenance m
+
+          JOIN equipment e ON e.id = m.equipment_id
+
+          WHERE e.hospital_id = ?
+
+          ORDER BY m.id DESC
+
+        `).bind(user.hospital_id).all();
+
+        return json(result.results || []);
+
+      }
+
+      if (path === "/api/maintenance" && method === "POST") {
+
+        const body = await readBody(request);
+
+        if (!body) return json({ error: "Invalid request" }, 400);
+
+        const equipmentId = Number(body.equipment_id);
+
+        const equipment = await env.DB.prepare(`
+
+          SELECT id FROM equipment
+
+          WHERE id = ? AND hospital_id = ?
+
+        `).bind(equipmentId, user.hospital_id).first();
+
+        if (!equipment) {
+
+          return json({ error: "Equipment not found in your hospital" }, 403);
+
+        }
+
+        const result = await env.DB.prepare(`
+
+          INSERT INTO maintenance
 
             (equipment_id, maintenance_type, description,
 
              maintenance_date, technician, facility)
 
-            VALUES (?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?)
 
-          `).bind(
+        `).bind(
 
-            equipmentId,
+          equipmentId,
 
-            type,
+          String(body.maintenance_type || body.type || "Preventive"),
 
-            description,
+          String(body.description || body.observation || ""),
 
-            date || null,
+          String(body.maintenance_date || body.date || new Date().toISOString().slice(0, 10)),
 
-            technician,
+          String(body.technician || ""),
 
-            facility
+          user.hospital_name
 
-          ).run();
+        ).run();
 
-          return corsJson({
+        return json({
 
-            ok: true,
+          ok: true,
 
-            message: "Maintenance record saved successfully",
+          id: result.meta.last_row_id,
 
-            id: result.meta.last_row_id
+          message: "Maintenance record saved"
 
-          });
-
-        } catch (error) {
-
-          return corsJson(
-
-            { ok: false, error: "Could not save maintenance record" },
-
-            { status: 500 }
-
-          );
-
-        }
+        }, 201);
 
       }
 
-      // POST: Save calibration record
+      // Calibration records
 
-      if (
+      if (path === "/api/calibration" && method === "GET") {
 
-        request.method === "POST" &&
+        const result = await env.DB.prepare(`
 
-        url.pathname === "/api/calibration"
+          SELECT c.*, e.name AS equipment_name
 
-      ) {
+          FROM calibration c
 
-        try {
+          JOIN equipment e ON e.id = c.equipment_id
 
-          const body = await request.json();
+          WHERE e.hospital_id = ?
 
-          const equipmentId = Number(body.equipment_id);
+          ORDER BY c.id DESC
 
-          const calibrationDate = String(
+        `).bind(user.hospital_id).all();
 
-            body.calibration_date || ""
+        return json(result.results || []);
 
-          ).trim();
+      }
 
-          const nextDueDate = String(
+      if (path === "/api/calibration" && method === "POST") {
 
-            body.next_due_date || ""
+        const body = await readBody(request);
 
-          ).trim();
+        if (!body) return json({ error: "Invalid request" }, 400);
 
-          const resultText = String(body.result || "").trim();
+        const equipmentId = Number(body.equipment_id);
 
-          const technician = String(body.technician || "").trim();
+        const equipment = await env.DB.prepare(`
 
-          if (
+          SELECT id FROM equipment
 
-            !Number.isInteger(equipmentId) ||
+          WHERE id = ? AND hospital_id = ?
 
-            equipmentId < 1 ||
+        `).bind(equipmentId, user.hospital_id).first();
 
-            !calibrationDate ||
+        if (!equipment) {
 
-            !resultText
+          return json({ error: "Equipment not found in your hospital" }, 403);
 
-          ) {
+        }
 
-            
-return corsJson({
+        const result = await env.DB.prepare(`
 
-  ok: false,
-
-  error: "Equipment ID, calibration date and result are required"
-
-},
-
-{ status: 400 }
-
-);
-              
-} 
-                
-
-                
-
-              
-
-              
-
-            
-
-          
-
-          if (
-
-            calibrationDate.length > 10 ||
-
-            nextDueDate.length > 10 ||
-
-            resultText.length > 1000 ||
-
-            technician.length > 150
-
-          ) {
-
-            return corsJson(
-
-              { ok: false, error: "One or more fields are too long" },
-
-              { status: 400 }
-
-            );
-
-          }
-
-          const equipmentRow = await env.DB.prepare(
-
-            "SELECT id FROM equipment WHERE id = ?"
-
-          ).bind(equipmentId).first();
-
-          if (!equipmentRow) {
-
-            
-return corsJson(
-              { ok: false, error: "Equipment not found" },
-
-              { status: 404 }
-
-            );
-
-          }
-
-          const saved = await env.DB.prepare(`
-
-            INSERT INTO calibration
+          INSERT INTO calibration
 
             (equipment_id, calibration_date, next_due_date, result, technician)
 
-            VALUES (?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?)
 
-          `).bind(
+        `).bind(
 
-            equipmentId,
+          equipmentId,
 
-            calibrationDate,
+          String(body.calibration_date || ""),
 
-            nextDueDate || null,
+          String(body.next_due_date || ""),
 
-            resultText,
+          String(body.result || ""),
 
-            technician
+          String(body.technician || "")
 
-          ).run();
+        ).run();
 
-          return corsJson({
+        return json({
 
-            ok: true,
+          ok: true,
 
-            message: "Calibration record saved successfully",
+          id: result.meta.last_row_id,
 
-            id: saved.meta.last_row_id
+          message: "Calibration record saved"
 
-          });
-
-        } catch (error) {
-
-          return corsJson(
-
-            { ok: false, error: "Could not save calibration record" },
-
-            { status: 500 }
-
-          );
-
-        }
+        }, 201);
 
       }
 
-      // POST: Save repair history
+      // Repair history
 
-      if (
+      if (path === "/api/repair-history" && method === "GET") {
 
-        request.method === "POST" &&
+        const result = await env.DB.prepare(`
 
-        url.pathname === "/api/repair-history"
+          SELECT r.*, e.name AS equipment_name
 
-      ) {
+          FROM repair_history r
 
-        try {
+          JOIN equipment e ON e.id = r.equipment_id
 
-          const body = await request.json();
+          WHERE e.hospital_id = ?
 
-          const equipmentId = Number(body.equipment_id);
+          ORDER BY r.id DESC
 
-          const problem = String(body.problem || "").trim();
+        `).bind(user.hospital_id).all();
 
-          const actionTaken = String(body.action_taken || "").trim();
+        return json(result.results || []);
 
-          const repairDate = String(body.repair_date || "").trim();
+      }
 
-          const technician = String(body.technician || "").trim();
+      if (path === "/api/repair-history" && method === "POST") {
 
-          const status = String(body.status || "Recorded").trim();
+        const body = await readBody(request);
 
-          if (
+        if (!body) return json({ error: "Invalid request" }, 400);
 
-  !Number.isInteger(equipmentId) ||
+        const equipmentId = Number(body.equipment_id);
 
-  equipmentId < 1 ||
+        const equipment = await env.DB.prepare(`
 
-  !problem
+          SELECT id FROM equipment
 
-) {
+          WHERE id = ? AND hospital_id = ?
 
-  return corsJson(
+        `).bind(equipmentId, user.hospital_id).first();
 
-    {
+        if (!equipment) {
 
-      ok: false,
+          return json({ error: "Equipment not found in your hospital" }, 403);
 
-      error: "Equipment ID and problem description are required"
+        }
 
-    },
+        const result = await env.DB.prepare(`
 
-    { status: 400 }
-
-  );
-
-}
-
-            
-
-            
-
-          
-
-  
-
-
-
-    
-
-  
-
-  
-
-
-
-              
-
-              
-
-                
-
-              
-
-            
-
-            
-
-          
-
-          if (
-
-            problem.length > 2000 ||
-
-            actionTaken.length > 2000 ||
-
-            repairDate.length > 10 ||
-
-            technician.length > 150 ||
-
-            status.length > 100
-
-          ) {
-
-            return corsJson(
-
-              { ok: false, error: "One or more fields are too long" },
-
-              { status: 400 }
-
-            );
-
-          }
-
-          const equipmentRow = await env.DB.prepare(
-
-            "SELECT id FROM equipment WHERE id = ?"
-
-          ).bind(equipmentId).first();
-
-          if (!equipmentRow) {
-
-            return corsJson(
-
-              { ok: false, error: "Equipment not found" },
-
-              { status: 404 }
-
-            );
-
-          }
-
-          const saved = await env.DB.prepare(`
-
-            INSERT INTO repair_history
+          INSERT INTO repair_history
 
             (equipment_id, problem, action_taken, repair_date, technician, status)
 
-            VALUES (?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?)
 
-          `).bind(
+        `).bind(
 
-            equipmentId,
+          equipmentId,
 
-            problem,
+          String(body.problem || ""),
 
-            actionTaken,
+          String(body.action_taken || ""),
 
-            repairDate || null,
+          String(body.repair_date || ""),
 
-            technician,
+          String(body.technician || ""),
 
-            status
+          String(body.status || "Open")
 
-          ).run();
+        ).run();
 
-          return corsJson({
+        return json({
 
-            ok: true,
+          ok: true,
 
-            message: "Repair history saved successfully",
+          id: result.meta.last_row_id,
 
-            id: saved.meta.last_row_id
+          message: "Repair record saved"
 
-          });
-
-        } catch (error) {
-
-          return corsJson(
-
-            { ok: false, error: "Could not save repair history" },
-
-            { status: 500 }
-
-          );
-
-        }
+        }, 201);
 
       }
 
-      return corsJson(
+      return json({ error: "API route not found" }, 404);
 
-        { ok: false, error: "Method or API endpoint not allowed" },
+    } catch (error) {
 
-        { status: 405 }
+      return json({
 
-      );
+        error: "Server error",
+
+        message: "The request could not be completed"
+
+      }, 500);
 
     }
 
-    // Serve website files
-
-    return env.ASSETS.fetch(request);
-
   }
 
-};
+};  
