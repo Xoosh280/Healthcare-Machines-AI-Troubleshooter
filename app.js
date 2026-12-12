@@ -382,7 +382,109 @@ $('repairForm').addEventListener('submit', async e => {
 
 });
 
+// Synchronize registered equipment with calibration form
 
+const repairEquipmentSelect = $('repairDevice');
+
+const calibrationEquipmentSelect = $('calibrationDevice');
+
+function syncCalibrationEquipment() {
+
+  if (!repairEquipmentSelect || !calibrationEquipmentSelect) return;
+
+  calibrationEquipmentSelect.innerHTML = repairEquipmentSelect.innerHTML;
+
+}
+
+syncCalibrationEquipment();
+
+if (repairEquipmentSelect) {
+
+  new MutationObserver(syncCalibrationEquipment).observe(
+
+    repairEquipmentSelect,
+
+    { childList: true, subtree: true }
+
+  );
+
+}
+
+// Save calibration record to Cloudflare D1
+
+$('calibrationForm').addEventListener('submit', async e => {
+
+  e.preventDefault();
+
+  const equipmentId = Number($('calibrationDevice').value);
+
+  const calibrationDate = $('calibrationDate').value;
+
+  const nextDueDate = $('nextDueDate').value;
+
+  const resultText = $('calibrationResult').value.trim();
+
+  const technician = $('calibrationTechnician').value.trim();
+
+  if (!equipmentId || !calibrationDate || !resultText) {
+
+    alert('Please select equipment, calibration date and result.');
+
+    return;
+
+  }
+
+  try {
+
+    const response = await fetch(
+
+      'https://healthcare-machine-aix.xoosh280.workers.dev/api/calibration',
+
+      {
+
+        method: 'POST',
+
+        headers: { 'Content-Type': 'application/json' },
+
+        body: JSON.stringify({
+
+          equipment_id: equipmentId,
+
+          calibration_date: calibrationDate,
+
+          next_due_date: nextDueDate,
+
+          result: resultText,
+
+          technician
+
+        })
+
+      }
+
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+
+      throw new Error(result.error || 'Could not save calibration record');
+
+    }
+
+    e.target.reset();
+
+    await loadCloudRecords();
+
+    alert('Calibration record saved successfully to Cloudflare D1!');
+
+  } catch (error) {
+
+    alert('Calibration record was not saved: ' + error.message);
+
+  }
+
+});
 
 async function renderLogs() {
 
