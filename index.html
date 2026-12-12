@@ -18,6 +18,99 @@
 </header>
 
 <main>
+    <section class="section" id="authSection">
+
+    <div class="section-heading">
+
+      <div>
+
+        <span class="eyebrow">HOSPITAL ACCOUNT</span>
+
+        <h2>Hospital Registration & Login</h2>
+
+        <p>Register your hospital or sign in to access its private equipment records.</p>
+
+      </div>
+
+    </div>
+
+    <div class="inventory-layout">
+
+      <form id="registerForm" class="panel">
+
+        <h3>Register a new hospital</h3>
+
+        <label for="registerHospital">Hospital name</label>
+
+        <input id="registerHospital" required maxlength="150">
+
+        <label for="registerCountry">Country</label>
+
+        <input id="registerCountry" required maxlength="100">
+
+        <label for="registerCity">City</label>
+
+        <input id="registerCity" required maxlength="100">
+
+        <label for="registerName">Administrator full name</label>
+
+        <input id="registerName" required maxlength="150">
+
+        <label for="registerEmail">Email</label>
+
+        <input id="registerEmail" type="email" required>
+
+        <label for="registerPassword">Password (at least 12 characters)</label>
+
+        <input id="registerPassword" type="password"
+
+          minlength="12" maxlength="128" required>
+
+        <button class="button button-primary full" type="submit">
+
+          Register hospital
+
+        </button>
+
+      </form>
+
+      <form id="loginForm" class="panel">
+
+        <h3>Hospital administrator login</h3>
+
+        <label for="loginEmail">Email</label>
+
+        <input id="loginEmail" type="email" required>
+
+        <label for="loginPassword">Password</label>
+
+        <input id="loginPassword" type="password" required>
+
+        <button class="button button-primary full" type="submit">
+
+          Log in
+
+        </button>
+
+        <button id="logoutBtn" class="button button-light full"
+
+          type="button" hidden>
+
+          Log out
+
+        </button>
+
+        <p id="authStatus" role="status" aria-live="polite">
+
+          Please log in or register your hospital.
+
+        </p>
+
+      </form>
+
+    </div>
+
+  </section>
   <section class="hero">
     <div class="hero-copy">
       <span class="eyebrow" data-i18n="eyebrow">SAFE EQUIPMENT INFORMATION • VERSION 4.0</span>
