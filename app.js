@@ -62,9 +62,550 @@ $('supportForm').addEventListener('submit',e=>{
  const next=lang==='so'?'Diiwaangeli fariinta saxda ah ee shaashadda, lambarka qalabka iyo goorta ay dhacday.':'Record the exact display message, equipment asset ID, and when it occurred.';
  $('guidance').innerHTML=`<div class="priority-badge ${urgent?'priority-urgent':needsReview?'priority-review':'priority-routine'}">${esc(lang==='so'?prioritySo:priority)}</div><div class="empty-icon">${urgent?'!':'✓'}</div><h3>${esc(heading)} — ${esc(lang==='so'?device.so:device.name)}</h3><p><strong>${esc(observed)}:</strong> ${reported}</p><h3>${esc(alertTitle)}</h3><p>${esc(alertText)}</p><p>${esc(t(key))}</p><p>${esc(next)}</p><p><strong>${esc(t('escalate'))}:</strong> ${esc(escalateText)}</p><p class="urgent">${esc(t('urgent'))}</p>`;
 });
-const get=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}};const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+// ============================================
+
+// HEALTHCARE MACHINES AI — V4.0
+
+// AUTHENTICATION AND DATABASE CONNECTION
+
+// ============================================
+
+const API = 'https://healthcare-machine-aix.xoosh280.workers.dev';
+
+const get = (key) => {
+
+  try {
+
+    return JSON.parse(localStorage.getItem(key) || '[]');
+
+  } catch {
+
+    return [];
+
+  }
+
+};
+
+const put = (key, value) => {
+
+  localStorage.setItem(key, JSON.stringify(value));
+
+};
+
+// Secure session storage for this browser tab
+
+const getToken = () => sessionStorage.getItem('hm_token');
+
+const getUser = () => {
+
+  try {
+
+    return JSON.parse(sessionStorage.getItem('hm_user') || 'null');
+
+  } catch {
+
+    return null;
+
+  }
+
+};
+
+function saveSession(data) {
+
+  if (!data || !data.token || !data.user) {
+
+    throw new Error('Invalid login response.');
+
+  }
+
+  sessionStorage.setItem('hm_token', data.token);
+
+  sessionStorage.setItem('hm_user', JSON.stringify(data.user));
+
+}
+
+function clearSession() {
+
+  sessionStorage.removeItem('hm_token');
+
+  sessionStorage.removeItem('hm_user');
+
+}
+
+async function apiRequest(path, options = {}) {
+
+  const headers = {
+
+    'Content-Type': 'application/json',
+
+    ...(options.headers || {})
+
+  };
+
+  if (getToken()) {
+
+    headers.Authorization = 'Bearer ' + getToken();
+
+  }
+
+  const response = await fetch(API + path, {
+
+    ...options,
+
+    headers
+
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+
+    if (response.status === 401) {
+
+      clearSession();
+
+      updateAuthUI();
+
+    }
+
+    throw new Error(
+
+      result.error || result.message || 'Request failed'
+
+    );
+
+  }
+
+  return result;
+
+}
+
+// ============================================
+
+// AUTHENTICATION UI
+
+// ============================================
+
+function updateAuthUI() {
+
+  const user = getUser();
+
+  const status = $('authStatus');
+
+  const logout = $('logoutBtn');
+
+  if (status) {
+
+    status.textContent = user
+
+      ? 'Logged in: ' + user.full_name +
+
+        ' — ' + user.hospital_name
+
+      : 'Please log in or register your hospital.';
+
+  }
+
+  if (logout) {
+
+    logout.hidden = !user;
+
+  }
+
+  const privateForms = [
+
+    'inventoryForm',
+
+    'logForm',
+
+    'repairForm',
+
+    'calibrationForm'
+
+  ];
+
+  privateForms.forEach(id => {
+
+    const form = $(id);
+
+    if (form) {
+
+      form.querySelectorAll('input, select, textarea, button')
+
+        .forEach(control => {
+
+          control.disabled = !user;
+
+        });
+
+    }
+
+  });
+
+  const dashboard = $('cloudStatus');
+
+  if (dashboard && !user) {
+
+    dashboard.textContent =
+
+      'Please log in to view hospital database records.';
+
+  }
+
+}
+
+// ============================================
+
+// REGISTER HOSPITAL
+
+// ============================================
+
+$('registerForm').addEventListener('submit', async e => {
+
+  e.preventDefault();
+
+  const button = e.target.querySelector('button[type="submit"]');
+
+  button.disabled = true;
+
+  try {
+
+    const result = await apiRequest('/api/register', {
+
+      method: 'POST',
+
+      body: JSON.stringify({
+
+        hospital_name: $('registerHospital').value.trim(),
+
+        country: $('registerCountry').value.trim(),
+
+        city: $('registerCity').value.trim(),
+
+        full_name: $('registerName').value.trim(),
+
+        email: $('registerEmail').value.trim(),
+
+        password: $('registerPassword').value
+
+      })
+
+    });
+
+    saveSession(result);
+
+    e.target.reset();
+
+    updateAuthUI();
+
+    await loadHospitalData();
+
+    alert('Hospital account created successfully!');
+
+  } catch (error) {
+
+    alert('Registration failed: ' + error.message);
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+});
+
+// ============================================
+
+// HOSPITAL LOGIN
+
+// ============================================
+
+$('loginForm').addEventListener('submit', async e => {
+
+  e.preventDefault();
+
+  const button = e.target.querySelector('button[type="submit"]');
+
+  button.disabled = true;
+
+  try {
+
+    const result = await apiRequest('/api/login', {
+
+      method: 'POST',
+
+      body: JSON.stringify({
+
+        email: $('loginEmail').value.trim(),
+
+        password: $('loginPassword').value
+
+      })
+
+    });
+
+    saveSession(result);
+
+    $('loginPassword').value = '';
+
+    updateAuthUI();
+
+    await loadHospitalData();
+
+    alert('Login successful!');
+
+  } catch (error) {
+
+    alert('Login failed: ' + error.message);
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+});
+
+// ============================================
+
+// LOGOUT
+
+// ============================================
+
+$('logoutBtn').addEventListener('click', async () => {
+
+  try {
+
+    if (getToken()) {
+
+      await apiRequest('/api/logout', {
+
+        method: 'POST'
+
+      });
+
+    }
+
+  } catch (error) {
+
+    console.error('Logout:', error);
+
+  }
+
+  clearSession();
+
+  updateAuthUI();
+
+  $('inventoryList').innerHTML =
+
+    '<p class="muted">Please log in to view records.</p>';
+
+  $('logList').innerHTML =
+
+    '<p class="muted">Please log in to view records.</p>';
+
+  $('cloudStatus').textContent =
+
+    'Logged out. Hospital records are hidden.';
+
+  alert('You have logged out.');
+
+});
+
+// ============================================
+
+// VERIFY EXISTING SESSION
+
+// ============================================
+
+async function verifySession() {
+
+  if (!getToken()) {
+
+    updateAuthUI();
+
+    return false;
+
+  }
+
+  try {
+
+    const result = await apiRequest('/api/me', {
+
+      method: 'GET'
+
+    });
+
+    sessionStorage.setItem(
+
+      'hm_user',
+
+      JSON.stringify(result.user)
+
+    );
+
+    updateAuthUI();
+
+    return true;
+
+  } catch (error) {
+
+    clearSession();
+
+    updateAuthUI();
+
+    return false;
+
+  }
+
+}
+// ============================================
+
+// EQUIPMENT INVENTORY
+
+// ============================================
+
+let cloudInventory = [];
+
+async function renderInventory() {
+
+  const box = $('inventoryList');
+
+  if (!box) return;
+
+  if (!getToken()) {
+
+    box.innerHTML = '<p class="muted">Please log in to view hospital equipment.</p>';
+
+    return;
+
+  }
+
+  box.innerHTML = '<p class="muted">Loading equipment...</p>';
+
+  try {
+
+    const rows = await apiRequest('/api/equipment');
+
+    cloudInventory = Array.isArray(rows) ? rows : [];
+
+    box.innerHTML = cloudInventory.length
+
+      ? cloudInventory.map(row => `
+
+        <div class="record-item">
+
+          <strong>${esc(row.name)} — ${esc(row.status || 'Unknown')}</strong>
+
+          <small>
+
+            ${esc(row.department || '')}
+
+            • Asset ID: ${esc(row.serial_number || 'Not provided')}
+
+          </small>
+
+        </div>
+
+      `).join('')
+
+      : `<p class="muted">${t('noInventory')}</p>`;
+
+  } catch (error) {
+
+    box.innerHTML = `<p class="muted">${esc(error.message)}</p>`;
+
+  }
+
+}
+
+// ============================================
+
+// LOAD EQUIPMENT INTO SELECT MENUS
+
+// ============================================
+
+async function loadMaintenanceEquipment() {
+
+  const selects = [
+
+    $('logDevice'),
+
+    $('repairDevice'),
+
+    $('calibrationDevice')
+
+  ].filter(Boolean);
+
+  if (!getToken()) {
+
+    selects.forEach(select => {
+
+      select.innerHTML = '<option value="">Please log in first</option>';
+
+    });
+
+    return;
+
+  }
+
+  try {
+
+    const rows = await apiRequest('/api/equipment');
+
+    cloudInventory = Array.isArray(rows) ? rows : [];
+
+    const options = `
+
+      <option value="">Select registered equipment</option>
+
+      ${cloudInventory.map(row => `
+
+        <option value="${Number(row.id)}">
+
+          ${esc(row.name)} — ${esc(row.serial_number || 'No asset ID')}
+
+        </option>
+
+      `).join('')}
+
+    `;
+
+    selects.forEach(select => {
+
+      select.innerHTML = options;
+
+    });
+
+  } catch (error) {
+
+    selects.forEach(select => {
+
+      select.innerHTML = '<option value="">Could not load equipment</option>';
+
+    });
+
+  }
+
+}
+
+// ============================================
+
+// SAVE EQUIPMENT
+
+// ============================================
+
 $('inventoryForm').addEventListener('submit', async e => {
-    e.preventDefault();
+
+  e.preventDefault();
+
+  if (!getToken()) {
+
+    alert('Please log in first.');
+
+    return;
+
+  }
 
   const hospital = $('hospitalInput').value.trim();
 
@@ -76,7 +617,7 @@ $('inventoryForm').addEventListener('submit', async e => {
 
   const status = $('statusInput').value;
 
-  const device = equipment.find(x => x.id === deviceId);
+  const device = equipment.find(item => item.id === deviceId);
 
   if (!device) {
 
@@ -88,21 +629,17 @@ $('inventoryForm').addEventListener('submit', async e => {
 
   try {
 
-    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment', {
+    const result = await apiRequest('/api/equipment', {
 
       method: 'POST',
 
-      headers: { 'Content-Type': 'application/json' },
-
       body: JSON.stringify({
-
-        hospital,
-
-        department,
 
         name: device.name,
 
         category: device.category || device.id,
+
+        department,
 
         serial_number: asset,
 
@@ -112,122 +649,39 @@ $('inventoryForm').addEventListener('submit', async e => {
 
     });
 
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-
-      throw new Error(result.error || 'Could not save equipment');
-
-    }
-
-    const rows = get('hm_inventory');
-
-    rows.unshift({
-
-      id: Date.now(),
-
-      hospital,
-
-      department,
-
-      device: deviceId,
-
-      asset,
-
-      status,
-
-      cloudId: result.id
-
-    });
-
-    put('hm_inventory', rows);
-
     e.target.reset();
 
-    renderInventory();
+    await loadHospitalData();
 
-await loadMaintenanceEquipment();
-
-await loadCloudRecords();
-
-alert('Equipment saved successfully to Cloudflare D1!');
-
-    
-
-    
+    alert('Equipment saved successfully!');
 
   } catch (error) {
 
-    alert('Equipment was not saved to Cloudflare: ' + error.message);
+    alert('Equipment was not saved: ' + error.message);
 
   }
 
 });
-let cloudInventory = [];
 
-async function renderInventory() {
+// ============================================
 
-  const box = $('inventoryList');
+// SAVE MAINTENANCE RECORD
 
-  box.innerHTML = '<p class="muted">Loading equipment from Cloudflare...</p>';
-
-  try {
-
-    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment');
-
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-
-      throw new Error('Could not load equipment');
-
-    }
-
-    cloudInventory = result.data || [];
-
-    if (!cloudInventory.length) {
-
-      box.innerHTML = `<p class="muted">${t('noInventory')}</p>`;
-
-      return;
-
-    }
-
-    box.innerHTML = cloudInventory.map(row => `
-
-      <div class="record-item">
-
-        <strong>${esc(row.name)} — ${esc(row.status || 'Unknown')}</strong>
-
-        <small>
-
-          ${esc(row.department || '')}
-
-          • Asset ID: ${esc(row.serial_number || 'Not provided')}
-
-        </small>
-
-      </div>
-
-    `).join('');
-
-  } catch (error) {
-
-    box.innerHTML =
-
-      '<p class="muted">Could not load equipment from Cloudflare. Please refresh.</p>';
-
-  }
-
-}
+// ============================================
 
 $('logForm').addEventListener('submit', async e => {
 
   e.preventDefault();
 
-  const equipmentId = Number($('logDevice').value);
+  if (!getToken()) {
 
-  
+    alert('Please log in first.');
+
+    return;
+
+  }
+
+  const equipmentId = Number($('logDevice').value);
 
   const facility = $('logFacility').value.trim();
 
@@ -235,7 +689,7 @@ $('logForm').addEventListener('submit', async e => {
 
   if (!equipmentId || !observation) {
 
-    alert('Please select registered equipment and enter an observation.');
+    alert('Select equipment and enter an observation.');
 
     return;
 
@@ -243,19 +697,15 @@ $('logForm').addEventListener('submit', async e => {
 
   try {
 
-   const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance', {
+    await apiRequest('/api/maintenance', {
 
       method: 'POST',
-
-      headers: { 'Content-Type': 'application/json' },
 
       body: JSON.stringify({
 
         equipment_id: equipmentId,
 
         description: observation,
-
-        facility: facility,
 
         maintenance_type: 'Routine check',
 
@@ -265,40 +715,13 @@ $('logForm').addEventListener('submit', async e => {
 
     });
 
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-
-      throw new Error(result.error || 'Could not save maintenance record');
-
-    }
-
-    const rows = get('hm_logs');
-
-    rows.unshift({
-
-      id: Date.now(),
-
-      device: equipmentId,
-
-      facility,
-
-      observation,
-
-      date: new Date().toLocaleString()
-
-    });
-
-    put('hm_logs', rows);
-
     e.target.reset();
 
-    renderLogs();
+    await loadHospitalData();
 
-    await loadCloudRecords();
+    alert('Maintenance record saved successfully!');
 
-    alert('Maintenance record saved to Cloudflare D1!');
-} catch (error) {
+  } catch (error) {
 
     alert('Maintenance record was not saved: ' + error.message);
 
@@ -306,13 +729,75 @@ $('logForm').addEventListener('submit', async e => {
 
 });
 
-// SAVE REPAIR HISTORY TO CLOUDFLARE D1
-  
+// ============================================
 
+// DISPLAY MAINTENANCE RECORDS
+
+// ============================================
+
+async function renderLogs() {
+
+  const box = $('logList');
+
+  if (!box) return;
+
+  if (!getToken()) {
+
+    box.innerHTML = '<p class="muted">Please log in to view records.</p>';
+
+    return;
+
+  }
+
+  box.innerHTML = '<p class="muted">Loading maintenance records...</p>';
+
+  try {
+
+    const rows = await apiRequest('/api/maintenance');
+
+    box.innerHTML = rows.length
+
+      ? rows.map(row => `
+
+        <div class="record-item">
+
+          <strong>${esc(row.equipment_name || 'Registered equipment')}</strong>
+
+          <small>${esc(row.maintenance_date || '')} • ${esc(row.facility || '')}</small>
+
+          <p>${esc(row.description || '')}</p>
+
+        </div>
+
+      `).join('')
+
+      : `<p class="muted">${t('noRecords')}</p>`;
+
+  } catch (error) {
+
+    box.innerHTML = `<p class="muted">${esc(error.message)}</p>`;
+
+  }
+
+}
+
+// ============================================
+
+// SAVE REPAIR HISTORY
+
+// ============================================
 
 $('repairForm').addEventListener('submit', async e => {
 
   e.preventDefault();
+
+  if (!getToken()) {
+
+    alert('Please log in first.');
+
+    return;
+
+  }
 
   const equipmentId = Number($('repairDevice').value);
 
@@ -326,9 +811,9 @@ $('repairForm').addEventListener('submit', async e => {
 
   const status = $('repairStatus').value;
 
-  if (!equipmentId || !problem) {
+  if (!equipmentId || !problem || !actionTaken || !repairDate || !technician) {
 
-    alert('Please select registered equipment and describe the problem.');
+    alert('Please complete all required repair fields.');
 
     return;
 
@@ -336,11 +821,9 @@ $('repairForm').addEventListener('submit', async e => {
 
   try {
 
-  const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/repair-history', {
+    await apiRequest('/api/repair-history', {
 
       method: 'POST',
-
-      headers: { 'Content-Type': 'application/json' },
 
       body: JSON.stringify({
 
@@ -360,19 +843,11 @@ $('repairForm').addEventListener('submit', async e => {
 
     });
 
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-
-      throw new Error(result.error || 'Could not save repair record');
-
-    }
-
     e.target.reset();
 
-    await loadCloudRecords();
+    await loadHospitalData();
 
-    alert('Repair history saved successfully to Cloudflare D1!');
+    alert('Repair history saved successfully!');
 
   } catch (error) {
 
@@ -382,39 +857,23 @@ $('repairForm').addEventListener('submit', async e => {
 
 });
 
-// Synchronize registered equipment with calibration form
+// ============================================
 
-const repairEquipmentSelect = $('repairDevice');
+// SAVE CALIBRATION RECORD
 
-const calibrationEquipmentSelect = $('calibrationDevice');
-
-function syncCalibrationEquipment() {
-
-  if (!repairEquipmentSelect || !calibrationEquipmentSelect) return;
-
-  calibrationEquipmentSelect.innerHTML = repairEquipmentSelect.innerHTML;
-
-}
-
-syncCalibrationEquipment();
-
-if (repairEquipmentSelect) {
-
-  new MutationObserver(syncCalibrationEquipment).observe(
-
-    repairEquipmentSelect,
-
-    { childList: true, subtree: true }
-
-  );
-
-}
-
-// Save calibration record to Cloudflare D1
+// ============================================
 
 $('calibrationForm').addEventListener('submit', async e => {
 
   e.preventDefault();
+
+  if (!getToken()) {
+
+    alert('Please log in first.');
+
+    return;
+
+  }
 
   const equipmentId = Number($('calibrationDevice').value);
 
@@ -428,7 +887,7 @@ $('calibrationForm').addEventListener('submit', async e => {
 
   if (!equipmentId || !calibrationDate || !resultText) {
 
-    alert('Please select equipment, calibration date and result.');
+    alert('Please select equipment, date and result.');
 
     return;
 
@@ -436,47 +895,31 @@ $('calibrationForm').addEventListener('submit', async e => {
 
   try {
 
-    const response = await fetch(
+    await apiRequest('/api/calibration', {
 
-      'https://healthcare-machine-aix.xoosh280.workers.dev/api/calibration',
+      method: 'POST',
 
-      {
+      body: JSON.stringify({
 
-        method: 'POST',
+        equipment_id: equipmentId,
 
-        headers: { 'Content-Type': 'application/json' },
+        calibration_date: calibrationDate,
 
-        body: JSON.stringify({
+        next_due_date: nextDueDate,
 
-          equipment_id: equipmentId,
+        result: resultText,
 
-          calibration_date: calibrationDate,
+        technician
 
-          next_due_date: nextDueDate,
+      })
 
-          result: resultText,
-
-          technician
-
-        })
-
-      }
-
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-
-      throw new Error(result.error || 'Could not save calibration record');
-
-    }
+    });
 
     e.target.reset();
 
-    await loadCloudRecords();
+    await loadHospitalData();
 
-    alert('Calibration record saved successfully to Cloudflare D1!');
+    alert('Calibration record saved successfully!');
 
   } catch (error) {
 
@@ -486,294 +929,77 @@ $('calibrationForm').addEventListener('submit', async e => {
 
 });
 
-async function renderLogs() {
+// ============================================
 
-  const box = $('logList');
+// CLOUD DATABASE DASHBOARD
 
-  box.innerHTML = '<p class="muted">Loading maintenance records...</p>';
-
-  try {
-
-    
-const response = await fetch(
-
-  'https://healthcare-machine-aix.xoosh280.workers.dev/api/maintenance'
-
-);
-      
-
-   
-
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-
-      throw new Error(result.error || 'Could not load maintenance records');
-
-    }
-
-    const rows = result.data || [];
-    box.innerHTML = rows.length
-
-      ? rows.map(r => `
-
-          <div class="record-item">
-
-            <strong>${esc(r.equipment_name || 'Registered equipment')}</strong>
-
-            <small>${esc(r.maintenance_date || '')} • ${esc(r.facility || '')}</small>
-
-            <p>${esc(r.description || '')}</p>
-
-          </div>
-
-        `).join('')
-
-      : `<p class="muted">${t('noRecords')}</p>`;
-    
-
-      
-
-            
-
-           
-
-            
-
-                    
-
-        
-
-                
-        
-
-        
-       
-
-  
-
-  } catch (error) {
-
-    console.error('Maintenance records loading error:', error);
-
-    box.innerHTML =
-
-      '<p class="muted">Could not load maintenance records.</p>';
-
-  }
-
-}
-
-
-            
-
-      
-
-
-
- 
-
-  
-   
-
-    
-
-     
-
-    
-
-   
-
-   
-
-     
-
-        
-
-         
-
-          
-
-      
-
-      
-
-     
-
- 
-
-    
-$('exportInventory').addEventListener('click', async () => {
-
-  try {
-
-    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment');
-
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-
-      throw new Error(result.error || 'Could not load equipment');
-
-    }
-
-    const rows = result.data || [];
-
-    const data = [
-
-      ['Hospital ID', 'Department', 'Equipment', 'Asset ID', 'Status'],
-
-      ...rows.map(r => [
-
-        r.hospital_id,
-
-        r.department,
-
-        r.name,
-
-        r.serial_number,
-
-        r.status
-
-      ])
-
-    ];
-
-    downloadCsv(data, 'healthcare-equipment-inventory.csv');
-
-  } catch (error) {
-
-    alert('Could not export equipment: ' + error.message);
-
-  }
-
-});
-fillSelects();renderEquipment();renderInventory();renderLogs();
-// CLOUDFLARE D1 DATABASE CONNECTION
-
-// LOAD EQUIPMENT INTO MAINTENANCE FORM
-
-async function loadMaintenanceEquipment() {
-
-  const select = $('logDevice');
-
-  select.innerHTML =
-
-    '<option value="">Loading registered equipment...</option>';
-
-  try {
-
-    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment');
-
-    const result = await response.json();
-
-    if (!response.ok || !result.ok) {
-
-      throw new Error('Could not load equipment');
-
-    }
-
-    const rows = result.data || [];
-
-    select.innerHTML =
-
-      '<option value="">Select registered equipment</option>' +
-
-      rows.map(row =>
-
-        `<option value="${Number(row.id)}">${esc(row.name)} — ${esc(row.serial_number || 'No asset ID')}</option>`
-
-      ).join('');
-
-  } catch (error) {
-
-    select.innerHTML =
-
-      '<option value="">Could not load equipment</option>';
-
-  }
-
-}
-
-// LOAD CLOUD DATABASE RECORDS
+// ============================================
 
 async function loadCloudRecords() {
 
- const API = 'https://healthcare-machine-aix.xoosh280.workers.dev';
+  const sections = [
 
-const endpoints = [
+    { path: '/api/hospitals', id: 'cloudHospitals' },
 
-  {url: API + '/api/hospitals', id:'cloudHospitals'},
+    { path: '/api/equipment', id: 'cloudEquipment' },
 
-  {url: API + '/api/equipment', id:'cloudEquipment'},
+    { path: '/api/maintenance', id: 'cloudMaintenance' },
 
-  {url: API + '/api/maintenance', id:'cloudMaintenance'},
+    { path: '/api/calibration', id: 'cloudCalibration' },
 
-  {url: API + '/api/calibration', id:'cloudCalibration'},
+    { path: '/api/repair-history', id: 'cloudRepairs' }
 
-  {url: API + '/api/repair-history', id:'cloudRepairs'}
-
-];
-
-    
-
- 
-
-    
-
-  
+  ];
 
   const status = $('cloudStatus');
 
-  status.textContent = 'Connecting to Cloudflare database...';
+  if (!getToken()) {
+
+    status.textContent = 'Please log in to view hospital records.';
+
+    sections.forEach(section => {
+
+      $(section.id).innerHTML =
+
+        '<p class="muted">Login required.</p>';
+
+    });
+
+    return;
+
+  }
+
+  status.textContent = 'Loading hospital database...';
 
   let successful = 0;
 
-  await Promise.all(endpoints.map(async endpoint => {
+  await Promise.all(sections.map(async section => {
 
-    const box = $(endpoint.id);
-
-    box.textContent = 'Loading records...';
+    const box = $(section.id);
 
     try {
 
-      const response = await fetch(endpoint.url);
+      const rows = await apiRequest(section.path);
 
-      const result = await response.json();
+      box.innerHTML = rows.length
 
-      if (!response.ok || !result.ok) {
-
-        throw new Error(result.error || 'Request failed');
-
-      }
-
-      const rows = result.data || [];
-
-      if (!rows.length) {
-
-        box.innerHTML =
-
-          '<p class="muted">No records available.</p>';
-
-      } else {
-
-        box.innerHTML = rows.map(row => `
+        ? rows.map(row => `
 
           <div class="cloud-record">
 
             ${Object.entries(row).map(([key, value]) => `
 
-              <small>${esc(key.replace(/_/g,' '))}</small>
+              <small>${esc(key.replace(/_/g, ' '))}</small>
 
-              <strong>${esc(value)}</strong>
+              <strong>${esc(value ?? '')}</strong>
 
             `).join('')}
 
           </div>
 
-        `).join('');
+        `).join('')
 
-      }
+        : '<p class="muted">No records available.</p>';
 
       successful++;
 
@@ -781,7 +1007,7 @@ const endpoints = [
 
       box.innerHTML =
 
-        '<p class="muted">Unable to load records. Please try again.</p>';
+        `<p class="muted">${esc(error.message)}</p>`;
 
     }
 
@@ -791,64 +1017,164 @@ const endpoints = [
 
     successful === 5
 
-      ? 'Connected successfully — all five database sections loaded.'
+      ? 'Connected successfully — all five sections loaded.'
 
-      : successful + ' of 5 database sections loaded. Check the connection and refresh.';
+      : successful + ' of 5 database sections loaded.';
 
 }
 
-// LOAD REGISTERED EQUIPMENT INTO REPAIR FORM
+// ============================================
 
-async function loadRepairEquipment() {
+// LOAD ALL HOSPITAL DATA
 
-  const select = $('repairDevice');
+// ============================================
 
-  select.innerHTML =
+async function loadHospitalData() {
 
-    '<option value="">Loading registered equipment...</option>';
+  if (!getToken()) return;
 
-  try {
+  await Promise.all([
 
-    const response = await fetch('https://healthcare-machine-aix.xoosh280.workers.dev/api/equipment');
+    renderInventory(),
 
-    const result = await response.json();
+    renderLogs(),
 
-    if (!response.ok || !result.ok) {
+    loadMaintenanceEquipment(),
 
-      throw new Error('Could not load equipment');
+    loadCloudRecords()
 
-    }
+  ]);
 
-    const rows = result.data || [];
+}
 
-    select.innerHTML =
+// ============================================
 
-      '<option value="">Select registered equipment</option>' +
+// EXPORT EQUIPMENT CSV
 
-      rows.map(row =>
+// ============================================
 
-        `<option value="${Number(row.id)}">${esc(row.name)} — ${esc(row.serial_number || 'No asset ID')}</option>`
+function downloadCsv(rows, filename) {
 
-      ).join('');
+  const csv = rows.map(row =>
 
-  } catch (error) {
+    row.map(value =>
 
-    select.innerHTML =
+      '"' + String(value ?? '').replace(/"/g, '""') + '"'
 
-      '<option value="">Could not load equipment</option>';
+    ).join(',')
+
+  ).join('\r\n');
+
+  const blob = new Blob([csv], {
+
+    type: 'text/csv;charset=utf-8;'
+
+  });
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+
+  link.href = url;
+
+  link.download = filename;
+
+  link.click();
+
+  URL.revokeObjectURL(url);
+
+}
+
+$('exportInventory').addEventListener('click', async () => {
+
+  if (!getToken()) {
+
+    alert('Please log in first.');
+
+    return;
 
   }
 
-}
+  try {
 
-// REFRESH DATABASE DASHBOARD
+    const rows = await apiRequest('/api/equipment');
 
-$('refreshCloud').addEventListener('click', loadCloudRecords);
+    const data = [
 
-// START DATABASE FUNCTIONS
+      ['Hospital ID', 'Department', 'Equipment', 'Asset ID', 'Status'],
 
-loadCloudRecords();
+      ...rows.map(row => [
 
-loadMaintenanceEquipment();
+        row.hospital_id,
 
-loadRepairEquipment();
+        row.department,
+
+        row.name,
+
+        row.serial_number,
+
+        row.status
+
+      ])
+
+    ];
+
+    downloadCsv(data, 'healthcare-equipment-inventory.csv');
+
+  } catch (error) {
+
+    alert('Export failed: ' + error.message);
+
+  }
+
+});
+
+// ============================================
+
+// PRINT MAINTENANCE RECORDS
+
+// ============================================
+
+$('printRecords').addEventListener('click', () => {
+
+  if (!getToken()) {
+
+    alert('Please log in first.');
+
+    return;
+
+  }
+
+  window.print();
+
+});
+
+// ============================================
+
+// REFRESH DATABASE
+
+// ============================================
+
+$('refreshCloud').addEventListener('click', loadHospitalData);
+
+// ============================================
+
+// INITIALIZE APPLICATION
+
+// ============================================
+
+fillSelects();
+
+renderEquipment();
+
+updateAuthUI();
+
+verifySession().then(async authenticated => {
+
+  if (authenticated) {
+
+    await loadHospitalData();
+
+  }
+
+});
