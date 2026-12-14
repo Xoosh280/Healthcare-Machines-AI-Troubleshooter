@@ -1028,7 +1028,7 @@ export default {
 
       }
 
-      return json({ error: "API route not found" }, 404);
+    return json({ error: "API route not found" }, 404);
 
 } catch (error) {
 
@@ -1052,22 +1052,4 @@ export default {
 
 }
 
-    
-
-
-
-
-
-  
-
-        
-
-        
-
-    
-
-   
-
-  
-
-
+};
