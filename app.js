@@ -198,21 +198,39 @@ function updateAuthUI() {
 
     status.textContent = user
 
-      ? 'Logged in: ' + user.full_name +
-
-        ' — ' + user.hospital_name
+      ? 'Logged in: ' + user.full_name + ' — ' + user.hospital_name
 
       : 'Please log in or register your hospital.';
 
   }
 
-  if (logout) {
+  if (logout) logout.hidden = !user;
 
-    logout.hidden = !user;
+  // Hide hospital records when nobody is logged in.
 
-  }
+  [
 
-  const privateForms = [
+    'inventory',
+
+    'records',
+
+    'repairRecords',
+
+    'calibrationRecords',
+
+    'cloudDatabase'
+
+  ].forEach(id => {
+
+    const section = $(id);
+
+    if (section) section.hidden = !user;
+
+  });
+
+  // Disable private forms when logged out.
+
+  [
 
     'inventoryForm',
 
@@ -222,9 +240,7 @@ function updateAuthUI() {
 
     'calibrationForm'
 
-  ];
-
-  privateForms.forEach(id => {
+  ].forEach(id => {
 
     const form = $(id);
 
@@ -242,17 +258,54 @@ function updateAuthUI() {
 
   });
 
-  const dashboard = $('cloudStatus');
+  // Automatically show the logged-in hospital.
 
-  if (dashboard && !user) {
+  if (user && $('hospitalInput')) {
 
-    dashboard.textContent =
+    $('hospitalInput').value = user.hospital_name || '';
 
-      'Please log in to view hospital database records.';
+  }
+
+  if (!user) {
+
+    if ($('inventoryList')) {
+
+      $('inventoryList').innerHTML =
+
+        '<p class="muted">Please log in to view records.</p>';
+
+    }
+
+    if ($('logList')) {
+
+      $('logList').innerHTML =
+
+        '<p class="muted">Please log in to view records.</p>';
+
+    }
+
+    if ($('cloudStatus')) {
+
+      $('cloudStatus').textContent =
+
+        'Please log in to view hospital database records.';
+
+    }
 
   }
 
 }
+  
+
+  
+
+  
+
+ 
+
+
+  
+
 
 // ============================================
 
