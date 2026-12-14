@@ -1030,18 +1030,44 @@ export default {
 
       return json({ error: "API route not found" }, 404);
 
-    } catch (error) {
+} catch (error) {
 
-      return json({
+  console.error(
 
-        error: "Server error",
+    "Worker request failed:",
 
-        message: "The request could not be completed"
+    error?.stack || error?.message || String(error)
 
-      }, 500);
+  );
 
-    }
+  return json({
 
-  }
+    error: "Server error",
 
-};  
+    message: "The request could not be completed"
+
+  }, 500);
+
+}
+
+}
+
+    
+
+
+
+
+
+  
+
+        
+
+        
+
+    
+
+   
+
+  
+
+
