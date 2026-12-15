@@ -1027,7 +1027,209 @@ export default {
         }, 201);
 
       }
+      // Genuine AI equipment safety troubleshooting
 
+      if (path === "/api/ai-troubleshoot" && method === "POST") {
+
+        if (!env.AI) {
+
+          return json({
+
+            error: "Workers AI binding is not configured"
+
+          }, 503);
+
+        }
+
+        const body = await readBody(request);
+
+        if (!body) {
+
+          return json({ error: "Invalid request" }, 400);
+
+        }
+
+        const equipment = String(body.equipment || "").trim();
+
+        const manufacturer = String(body.manufacturer || "").trim();
+
+        const model = String(body.model || "").trim();
+
+        const alarm = String(body.alarm || "").trim();
+
+        const description = String(body.description || "").trim();
+
+        const language = body.language === "so" ? "Somali" : "English";
+
+        if (!equipment || !description) {
+
+          return json({
+
+            error: "Equipment and problem description are required"
+
+          }, 400);
+
+        }
+
+        if (
+
+          equipment.length > 150 ||
+
+          manufacturer.length > 150 ||
+
+          model.length > 150 ||
+
+          alarm.length > 500 ||
+
+          description.length > 3000
+
+        ) {
+
+          return json({
+
+            error: "Input is too long"
+
+          }, 400);
+
+        }
+
+        const prompt = `
+
+You are the Healthcare Machines AI Safety Assistant.
+
+Respond in ${language}.
+
+Your role is to help hospital staff understand medical equipment
+
+problems safely. You are not a replacement for a qualified
+
+biomedical engineer or manufacturer service technician.
+
+EQUIPMENT: ${equipment}
+
+MANUFACTURER: ${manufacturer || "Not provided"}
+
+MODEL: ${model || "Not provided"}
+
+ALARM OR ERROR: ${alarm || "Not provided"}
+
+PROBLEM DESCRIPTION: ${description}
+
+Give your answer using these headings:
+
+1. Possible explanations
+
+2. Safe external checks
+
+3. Immediate safety precautions
+
+4. Recommended next steps
+
+5. When to contact a qualified biomedical engineer
+
+STRICT SAFETY RULES:
+
+- Do not claim certainty about the cause.
+
+- Do not diagnose or recommend patient treatment.
+
+- Never instruct users to open equipment or perform internal repairs.
+
+- Never recommend bypassing alarms, interlocks, grounding,
+
+  protective systems or safety features.
+
+- Never tell users to ignore an alarm.
+
+- If equipment may be unsafe, advise taking it out of clinical
+
+  service according to hospital policy and using an approved
+
+  alternative where available.
+
+- Direct urgent patient-care concerns to qualified clinical staff.
+
+- Do not invent manufacturer-specific procedures or error-code meanings.
+
+- Be clear, practical and concise.
+
+`;
+
+        try {
+
+          const result = await env.AI.run(
+
+            "@cf/zai-org/glm-4.7-flash",
+
+            {
+
+              messages: [
+
+                {
+
+                  role: "user",
+
+                  content: prompt
+
+                }
+
+              ],
+
+              max_tokens: 1200
+
+            }
+
+          );
+
+          const answer =
+
+            result?.response ||
+
+            result?.output ||
+
+            "";
+
+          if (!answer) {
+
+            return json({
+
+              error: "AI returned an empty response"
+
+            }, 502);
+
+          }
+
+          return json({
+
+            ok: true,
+
+            answer,
+
+            language,
+
+            model: "@cf/zai-org/glm-4.7-flash"
+
+          });
+
+        } catch (error) {
+
+          console.error(
+
+            "AI troubleshooting failed:",
+
+            error?.message || String(error)
+
+          );
+
+          return json({
+
+            error: "AI troubleshooting is temporarily unavailable"
+
+          }, 503);
+
+        }
+
+      }
     return json({ error: "API route not found" }, 404);
 
 } catch (error) {
