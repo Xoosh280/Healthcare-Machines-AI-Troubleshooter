@@ -4,7 +4,7 @@ const ALLOWED_ORIGIN =
 
 const SESSION_DAYS = 7;
 
-const PBKDF2_ITERATIONS = 210000;
+const PBKDF2_ITERATIONS = 100000;
 
 function corsHeaders() {
 
