@@ -39,28 +39,128 @@ function fillSelects(){
 }
 function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(translations[lang][k])el.textContent=t(k)});$('languageBtn').textContent=lang==='en'?'Af Soomaali':'English';$('searchInput').placeholder=t('search');$('searchInput').setAttribute('aria-label',t('search'));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{const k=el.dataset.i18nPlaceholder;if(translations[lang][k])el.placeholder=t(k)});renderEquipment($('searchInput').value);fillSelects();renderInventory();renderLogs()}
 $('languageBtn').addEventListener('click',()=>{lang=lang==='en'?'so':'en';applyLanguage()});$('searchInput').addEventListener('input',e=>renderEquipment(e.target.value));
-$('supportForm').addEventListener('submit',e=>{
- e.preventDefault();
- const issue=$('issueSelect').value;
- const device=equipment.find(d=>d.id===$('deviceSelect').value);
- const description=$('problemDescription').value.trim();
- const key={power:'devicePower',alarm:'deviceAlarm',reading:'deviceReading',damage:'deviceDamage',routine:'deviceRoutine'}[issue];
- const text=description.toLowerCase();
- const urgentTerms=['smoke','fire','burning','electric shock','sparks','fluid inside','overheat','overheating','patient deterioration','not breathing','apnoea','no oxygen','ventilator failure','dabka','qiiq','gubasho','koronto','dhimbiil','kulul','neefsan la\'','oksijiin ma jiro','oxygen stopped','patient unresponsive','battery swelling','liquid spill'];
- const urgent=text && urgentTerms.some(term=>text.includes(term));
- const concernTerms=['alarm','warning','error','failed','failure','not working','damaged','broken','unusual noise','unstable','calibration','quality control','digniin','qalad','jaban','xumaaday','ma shaqaynayo'];
- const needsReview=urgent || concernTerms.some(term=>text.includes(term)) || ['alarm','reading','damage'].includes(issue);
- const priority=urgent?'URGENT — escalate immediately':needsReview?'REVIEW — follow facility procedure':'ROUTINE — follow approved checklist';
- const prioritySo=urgent?'DEGDEG — isla markiiba gudbi':needsReview?'DIB-U-EEGIS — raac habraaca xarunta':'JOOGTO — raac liiska hubinta ee la ansixiyay';
- const heading=lang==='so'?'Qiimayn hagitaan ah':'Guided assessment';
- const observed=lang==='so'?'Waxa aad sharaxday':'Your description';
- const noText=lang==='so'?'Faahfaahin dheeraad ah lama gelin.':'No additional description was entered.';
- const alertTitle=urgent?(lang==='so'?'DIGNIIN BADBAADO OO DEGDEG AH':'URGENT SAFETY ALERT'):(lang==='so'?'Tallaabooyinka badbaadada':'Safety steps');
- const alertText=urgent?(lang==='so'?'Jooji isticmaalka qalabka haddii ay ammaan tahay in sidaas la sameeyo. Raac qorshaha degdegga ah ee xarunta, u wareeji bukaanka hab kale oo la ansixiyay haddii loo baahdo, isla markiiba ogeysii shaqaalaha caafimaadka iyo biomedical ee u qalma.':'Stop using the equipment if it is safe to do so. Follow the facility emergency plan, move care to an approved alternative if needed, and immediately alert qualified clinical and biomedical staff.'):(lang==='so'?'Ha isku dayin dayactir gudaha ah, ha beddelin dejimaha, hana hareer marin digniinaha. Raac buugga soo-saaraha iyo habraaca xarunta.':'Do not attempt internal repairs, change settings, or bypass alarms. Follow the manufacturer manual and facility procedure.');
- const reported=description?esc(description):noText;
- const escalateText=lang==='so'?'Jooji isticmaalka haddii qalabku dhaawacmo, digniin aan la fahmin muujiyo ama hubin khasab ahi fashilanto. U gudbi shaqaalaha biomedical ee aqoonta leh.':device.escalate;
- const next=lang==='so'?'Diiwaangeli fariinta saxda ah ee shaashadda, lambarka qalabka iyo goorta ay dhacday.':'Record the exact display message, equipment asset ID, and when it occurred.';
- $('guidance').innerHTML=`<div class="priority-badge ${urgent?'priority-urgent':needsReview?'priority-review':'priority-routine'}">${esc(lang==='so'?prioritySo:priority)}</div><div class="empty-icon">${urgent?'!':'✓'}</div><h3>${esc(heading)} — ${esc(lang==='so'?device.so:device.name)}</h3><p><strong>${esc(observed)}:</strong> ${reported}</p><h3>${esc(alertTitle)}</h3><p>${esc(alertText)}</p><p>${esc(t(key))}</p><p>${esc(next)}</p><p><strong>${esc(t('escalate'))}:</strong> ${esc(escalateText)}</p><p class="urgent">${esc(t('urgent'))}</p>`;
+$('supportForm').addEventListener('submit', async e => {
+
+  e.preventDefault();
+
+  const button = e.submitter;
+
+  const guidance = $('guidance');
+
+  const issue = $('issueSelect').value;
+
+  const device = equipment.find(
+
+    d => d.id === $('deviceSelect').value
+
+  );
+
+  const description = $('problemDescription').value.trim();
+
+  if (!device || !description) {
+
+    guidance.textContent =
+
+      'Please select equipment and describe the issue.';
+
+    return;
+
+  }
+
+  if (!getToken()) {
+
+    guidance.textContent =
+
+      'Please log in to use AI equipment troubleshooting.';
+
+    return;
+
+  }
+
+  if (button) {
+
+    button.disabled = true;
+
+    button.textContent = 'AI is analysing...';
+
+  }
+
+  guidance.textContent = 'Connecting to Healthcare Machines AI...';
+
+  try {
+
+    const result = await apiRequest('/api/ai-troubleshoot', {
+
+      method: 'POST',
+
+      body: JSON.stringify({
+
+        equipment: device.name,
+
+        manufacturer: '',
+
+        model: '',
+
+        alarm: issue,
+
+        description: description,
+
+        language: lang
+
+      })
+
+    });
+
+    if (!result.answer) {
+
+      throw new Error('The AI returned an empty response.');
+
+    }
+
+    guidance.innerHTML = `
+
+      <div class="priority-badge priority-review">
+
+        AI GUIDANCE — FOLLOW FACILITY PROCEDURE
+
+      </div>
+
+      <h3>${esc(
+
+        lang === 'so'
+
+          ? 'Hagitaanka AI'
+
+          : 'AI Equipment Assessment'
+
+      )} — ${esc(device.name)}</h3>
+
+      <div id="aiAnswer"></div>
+
+      <p class="urgent">${esc(t('urgent'))}</p>
+
+    `;
+
+    $('aiAnswer').textContent = result.answer;
+
+  } catch (error) {
+
+    guidance.textContent =
+
+      'AI troubleshooting could not complete: ' + error.message;
+
+  } finally {
+
+    if (button) {
+
+      button.disabled = false;
+
+      button.textContent = t('showChecks');
+
+    }
+
+  }
+
 });
 // ============================================
 
