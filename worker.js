@@ -1098,7 +1098,7 @@ if (path === "/api/health" && method === "GET") {
           }, 400);
 
         }
-
+try {
   const prompt = `
 
 You are the Healthcare Machines AI Safety Assistant.
