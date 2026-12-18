@@ -1186,7 +1186,7 @@ STRICT SAFETY RULES:
             }
 
           );
-
+console.log("AI MODEL RESULT:", JSON.stringify(result));
           const rawAnswer =
 
   result?.response ??
