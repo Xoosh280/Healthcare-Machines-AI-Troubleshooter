@@ -1181,7 +1181,7 @@ STRICT SAFETY RULES:
 
               ],
 
-              max_tokens: 1200
+              max_completion_tokens: 3000
 
             }
 
