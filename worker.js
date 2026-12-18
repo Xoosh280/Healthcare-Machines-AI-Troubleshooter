@@ -1181,13 +1181,21 @@ STRICT SAFETY RULES:
 
           );
 
-          const answer =
+          const rawAnswer =
 
-            result?.response ||
+  result?.response ??
 
-            result?.output ||
+  result?.output ??
 
-            "";
+  result?.choices?.[0]?.message?.content ??
+
+  "";
+
+const answer = Array.isArray(rawAnswer)
+
+  ? rawAnswer.map(item => item.text || "").join("\n").trim()
+
+  : String(rawAnswer).trim();
 
           if (!answer) {
 
