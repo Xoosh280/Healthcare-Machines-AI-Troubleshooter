@@ -362,21 +362,27 @@ export default {
 
       }
 
-      // Public health check
+    // Public health check
 
-      if (path === "/api/health" && method === "GET") {
+if (path === "/api/health" && method === "GET") {
 
-        return json({
+  return json({
 
-          ok: true,
+    ok: true,
 
-          message: "Healthcare Machines AI backend is running",
+    message: "Healthcare Machines AI backend is running",
 
-          database: true
+    database: true,
 
-        });
+    workersAI: !!env.AI
 
-      }
+  });
+
+}
+
+      
+
+      
 
       // Hospital registration
 
