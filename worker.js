@@ -1342,17 +1342,19 @@ STRICT EQUIPMENT SAFETY AND ACCURACY RULES:
 
     and approved facility procedures.
 
-    
+  28. Never state that patient risk is absent, low, or
+
+    that there is no immediate threat to patient safety.
+
+    When patient risk cannot be established, explicitly
+
+    state: "Patient risk cannot be assessed from the
+
+    equipment description provided." 
 
     
 
-  28. Never conclude that patient risk is absent or low
-
-    simply because no patient is reported connected.
-
-    State only the information provided and avoid
-
-    unsupported clinical risk assessments.
+  
 
 29. Do not speculate about specific internal components,
 
@@ -1360,11 +1362,15 @@ STRICT EQUIPMENT SAFETY AND ACCURACY RULES:
 
     technical information from the manufacturer.
 
-30. Never assume the equipment is unplugged, powered off,
+30. Never assume or state that equipment is powered on,
 
-    disconnected, or in standby unless the user explicitly
+powered off, unplugged, connected, disconnected,
 
-    provides that information.      
+or in standby unless the user explicitly provides
+
+that information. Clearly identify unknown operating
+
+conditions.    
 ANSWER FORMAT:
 
 1. Possible equipment-related explanations
