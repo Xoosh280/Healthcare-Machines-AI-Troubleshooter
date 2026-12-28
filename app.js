@@ -56,7 +56,11 @@ $('supportForm').addEventListener('submit', async e => {
   );
 
   const description = $('problemDescription').value.trim();
+const manufacturer = $('manufacturerInput').value.trim();
 
+const model = $('modelInput').value.trim();
+
+const errorCode = $('errorCodeInput').value.trim();
   if (!device || !description) {
 
     guidance.textContent =
@@ -97,9 +101,13 @@ $('supportForm').addEventListener('submit', async e => {
 
         equipment: device.name,
 
-        manufacturer: '',
+       manufacturer: manufacturer,
 
-        model: '',
+model: model,
+
+error_code: errorCode,
+
+        
 
         alarm: issue,
 
