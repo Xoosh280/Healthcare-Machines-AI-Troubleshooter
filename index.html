@@ -157,7 +157,17 @@
           <option value="damage" data-i18n="issueDamage">Visible damage, fluid or unusual smell</option>
           <option value="routine" data-i18n="issueRoutine">Routine check before use</option>
         </select>
-        <label for="problemDescription" data-i18n="describeProblem">Describe what you observe (do not enter patient information)</label>
+        <label for="manufacturerInput">Manufacturer (optional)</label>
+
+<input type="text" id="manufacturerInput" maxlength="100" placeholder="e.g. Siemens">
+
+<label for="modelInput">Equipment model (optional)</label>
+
+<input type="text" id="modelInput" maxlength="100" placeholder="Enter equipment model">
+
+<label for="errorCodeInput">Exact error code (optional)</label>
+<input type="text" id="errorCodeInput" maxlength="80" placeholder="Enter error code">
+<label for="problemDescription" data-i18n="describeProblem">Describe what you observe (do not enter patient information)</label>
         <textarea id="problemDescription" rows="4" maxlength="600" placeholder="e.g. The screen shows an alarm code…" data-i18n-placeholder="problemPlaceholder"></textarea>
         <button class="button button-primary full" type="submit" data-i18n="showChecks">Show safe guidance</button>
       </form>
