@@ -1060,7 +1060,7 @@ if (path === "/api/ai-troubleshoot" && method === "POST") {
   const manufacturer = String(body.manufacturer || "").trim();
 
   const model = String(body.model || "").trim();
-
+const errorCode = String(body.error_code || "").trim();
   const alarm = String(body.alarm || "").trim();
 
   const description = String(body.description || "").trim();
@@ -1116,7 +1116,7 @@ if (path === "/api/ai-troubleshoot" && method === "POST") {
     manufacturer.length > 150 ||
 
     model.length > 150 ||
-
+errorCode.length > 80 ||
     alarm.length > 500 ||
 
     description.length > 3000 ||
@@ -1170,7 +1170,7 @@ Equipment: ${equipment}
 Manufacturer: ${manufacturer || "Not provided"}
 
 Model: ${model || "Not provided"}
-
+Exact error code: ${errorCode || "Not provided"}
 Equipment purpose: ${purpose || "Not provided"}
 
 Reported alarm: ${alarm || "Not provided"}
