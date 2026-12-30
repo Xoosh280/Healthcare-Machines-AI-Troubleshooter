@@ -1410,9 +1410,25 @@ RESPONSE FORMAT:
 
 2. Safe external observations
 
-   - Describe observations only.
+   - Recommend visual observation only, from a safe position.
 
-   - Never instruct users to manipulate equipment.
+   - Users must not touch, open, move, disconnect,
+
+     or manipulate the equipment.
+
+   - Do not instruct users to remove covers or access
+
+     internal components.
+
+   - If visible damage, smoke, unusual heat, or another
+
+     immediate hazard is noticed, follow approved
+
+     hospital safety and emergency procedures.
+
+   - Do not ask users to perform technical inspections.
+
+   
 
 3. Immediate patient and operator safety precautions
 
