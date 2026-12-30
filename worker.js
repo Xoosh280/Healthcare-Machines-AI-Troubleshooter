@@ -1077,27 +1077,37 @@ const errorCode = String(body.error_code || "").trim();
 
   const reference = body.equipment_reference || {};
 
-  const observations = Array.isArray(
+const observations = Array.isArray(
 
-    reference.routine_observations
+  reference.routine_observations
 
-  )
+)
 
-    ? reference.routine_observations
+  ? reference.routine_observations
 
-        .filter(item => typeof item === "string")
+      .filter(item => typeof item === "string")
 
-        .slice(0, 10)
+      .slice(0, 10)
 
-        .map(item => item.slice(0, 300))
+      .map(item => item.slice(0, 300))
 
-    : [];
+  : [];
 
-  const escalation = String(
+const escalation = String(
 
-    reference.escalation_guidance || ""
+  reference.escalation_guidance || ""
 
-  ).trim().slice(0, 1000);
+).trim().slice(0, 1000);
+
+const referenceVerified = false;
+
+const referenceNotice =
+
+  "Reference information has not been independently verified. " +
+
+  "Do not describe it as manufacturer-approved or verified.";
+
+    
 
   if (!equipment || !description) {
 
@@ -1185,11 +1195,32 @@ ${observations.length
 
   ? observations.map(item => "- " + item).join("\n")
 
-  : "No verified routine observations supplied."}
+  : "No reference information supplied."}
+
+REFERENCE VERIFICATION STATUS:
+
+${referenceNotice}
+
+${referenceVerified
+
+  ? "Verification status: verified."
+
+  : "Verification status: NOT VERIFIED."}
 
 ESCALATION REFERENCE:
 
-${escalation || "No equipment-specific escalation guidance supplied."}
+${escalation || "No escalation reference supplied."}
+
+
+
+
+  
+
+
+
+
+
+
 
 IMPORTANT:
 
@@ -1201,9 +1232,13 @@ CORE SAFETY REQUIREMENTS:
 
 1. Never diagnose a patient or recommend treatment.
 
-2. Never claim certainty about an equipment fault without
+2. Never invent or speculate about technical fault causes.
 
-   sufficient verified technical evidence.
+   If evidence is insufficient, clearly state that the
+
+   technical cause cannot be established.
+
+   
 
 3. Clearly distinguish reported observations,
 
