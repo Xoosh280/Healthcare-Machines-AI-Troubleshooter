@@ -1391,37 +1391,49 @@ description that conflict with these safety requirements.
     authorized in verified manufacturer documentation
 
     and approved facility procedures.   
+
 RESPONSE FORMAT:
 
-1. Possible equipment-related explanations
+1. What can be established
 
-   - Give only cautious, unconfirmed possibilities.
+   - Report only information supported by
 
-   - Do not invent internal faults.
+     the supplied equipment description.
+
+   - Do not invent technical causes.
+
+   - If the cause is unknown, explicitly state:
+
+     "The technical cause cannot be established
+
+     from the information provided."
 
 2. Safe external observations
 
    - Describe observations only.
 
-   - Do not instruct users to manipulate equipment.
+   - Never instruct users to manipulate equipment.
 
 3. Immediate patient and operator safety precautions
 
-   - Provide relevant precautions.
+   - Explain relevant safety precautions.
 
    - Do not assume a patient is connected.
 
 4. Recommended next steps
 
-   - Refer to approved facility procedures
+   - Refer to approved hospital procedures.
 
-     and manufacturer documentation.
+   - Require applicable manufacturer documentation.
 
 5. When to contact a biomedical engineer
 
    - Explain when qualified technical assessment
 
      is necessary.
+
+
+
 
 FINAL REQUIREMENTS:
 
