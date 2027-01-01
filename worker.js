@@ -1561,7 +1561,25 @@ state that verification is required.
 - Do not independently authorize or prohibit
 
   equipment use.
-  
+- Do not mention specimen processing or
+
+  laboratory testing when assessing ECG,
+
+  imaging, monitoring or other non-laboratory
+
+  equipment.
+
+- Do not imply that equipment use must stop
+
+  or remain prohibited solely because an alarm
+
+  is active.
+
+- Refer equipment suitability and clinical
+
+  workflow decisions to authorized personnel
+
+  following approved facility procedures.  
 
   
 RESPONSE FORMAT:
