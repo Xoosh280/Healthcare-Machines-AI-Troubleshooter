@@ -1525,9 +1525,6 @@ state that verification is required.
 - Keep the assessment focused on the actual
 
   equipment information and reported symptoms.
-
-
-
 41. EQUIPMENT-SPECIFIC CLINICAL CONTEXT:
 
 - Keep clinical safety guidance relevant to
@@ -1561,6 +1558,17 @@ state that verification is required.
 - Do not independently authorize or prohibit
 
   equipment use.
+
+- Do not independently make decisions about
+
+  continuing, pausing or stopping life-support
+
+  equipment. Refer these decisions immediately
+
+  to qualified clinical personnel following
+
+  approved hospital emergency procedures.
+
 - Do not mention specimen processing or
 
   laboratory testing when assessing ECG,
@@ -1579,7 +1587,8 @@ state that verification is required.
 
   workflow decisions to authorized personnel
 
-  following approved facility procedures.  
+  following approved facility procedures.
+
 - If an active ventilator alarm occurs during
 
   patient care, immediately alert qualified
@@ -1589,11 +1598,17 @@ state that verification is required.
   emergency procedures. Do not delay clinical
 
   assessment while seeking technical documentation.
-  - Never delay immediate clinical assessment or
+
+- Never delay immediate clinical assessment or
 
   escalation while seeking manufacturer documentation
 
   or technical reference information.
+
+
+
+
+  
 RESPONSE FORMAT:
 
 1. What can be established
