@@ -1589,7 +1589,11 @@ state that verification is required.
   emergency procedures. Do not delay clinical
 
   assessment while seeking technical documentation.
-  
+  - Never delay immediate clinical assessment or
+
+  escalation while seeking manufacturer documentation
+
+  or technical reference information.
 RESPONSE FORMAT:
 
 1. What can be established
