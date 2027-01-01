@@ -1580,7 +1580,15 @@ state that verification is required.
   workflow decisions to authorized personnel
 
   following approved facility procedures.  
+- If an active ventilator alarm occurs during
 
+  patient care, immediately alert qualified
+
+  clinical personnel and follow approved hospital
+
+  emergency procedures. Do not delay clinical
+
+  assessment while seeking technical documentation.
   
 RESPONSE FORMAT:
 
